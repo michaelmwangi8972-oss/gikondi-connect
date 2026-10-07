@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | Gikondi Connect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="landing">
+    <section class="intro">
+      <h1>Welcome back, {{ user.name }}</h1>
+      <p class="about">You are signed in as {{ user.email }}.</p>
+      <a class="btn" href="{{ url_for('logout') }}">Sign out</a>
+    </section>
+  </main>
+</body>
+</html>
