@@ -8,10 +8,18 @@
 </head>
 <body>
   <main class="landing">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>Welcome back, {{ member.name.split(' ')[0] }} 👋</h1>
+        <p>{{ member_types[member.member_type] }} · {{ member.county }}</p>
+      </div>
+    </div>
     <section class="intro">
-      <h1>Welcome back, {{ user.name }}</h1>
-      <p class="about">You are signed in as {{ user.email }}.</p>
-      <a class="btn" href="{{ url_for('logout') }}">Sign out</a>
+      <a class="btn" href="{{ url_for('profile') }}">My profile</a>
+      {% if member.role in ['admin', 'super_admin'] %}
+        <a class="btn secondary" href="{{ url_for('admin_home') }}">Admin area</a>
+      {% endif %}
+      <a class="btn secondary" href="{{ url_for('logout') }}">Sign out</a>
     </section>
   </main>
 </body>

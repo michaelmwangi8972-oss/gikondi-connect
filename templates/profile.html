@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My profile | Gikondi Connect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="landing">
+    <section class="intro">
+      <div class="profile-head">
+        <h1>{{ member.name }}</h1>
+        <p class="about"><span class="tag">{{ member_types[member.member_type] }}</span> &nbsp;{{ member.county }}</p>
+      </div>
+
+      <div class="progress">
+        Profile {{ member.completeness }}% complete
+        <div class="bar"><span style="width: {{ member.completeness }}%"></span></div>
+      </div>
+
+      <div class="detail"><small>What I do</small><p>{{ member.speciality }}</p></div>
+      <div class="detail"><small>Phone (visible to members)</small><p>{{ member.phone }}</p></div>
+      <div class="detail"><small>Skills</small>
+        {% if member.skills %}<p>{{ member.skills }}</p>{% else %}<p class="empty">Add your skills so members can find you.</p>{% endif %}
+      </div>
+      <div class="detail"><small>Career interests</small>
+        {% if member.interests %}<p>{{ member.interests }}</p>{% else %}<p class="empty">Tell members what you want to grow into.</p>{% endif %}
+      </div>
+      <div class="detail"><small>About me</small>
+        {% if member.bio %}<p>{{ member.bio }}</p>{% else %}<p class="empty">Write a short bio.</p>{% endif %}
+      </div>
+
+      <a class="btn" href="{{ url_for('edit_profile') }}">Edit profile</a>
+      <a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    </section>
+  </main>
+</body>
+</html>

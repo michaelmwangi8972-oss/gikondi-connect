@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete member | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Delete {{ target.name }}?</h1>
+<p class="about">They will lose access straight away. The Super Admin can restore them for 30 days, then the account is erased for good.</p>
+{% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+<form method="post" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="confirm_name">Type <b>{{ target.name }}</b> to confirm</label>
+  <input id="confirm_name" name="confirm_name" autocomplete="off">
+  <button class="btn danger-btn" type="submit">Delete member</button>
+</form>
+<a class="btn secondary" href="{{ url_for('admin_members') }}">Cancel</a>
+{% endblock %}

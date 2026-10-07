@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Action log | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Action log</h1>
+<p class="about">Visible to Super Admins only. Latest 200 actions.</p>
+{% for a in actions %}
+  <div class="row-card">
+    <p class="who">{{ a.action }}{% if a.target_name %}: {{ a.target_name }}{% endif %}</p>
+    <p class="meta">By {{ a.actor_name }} · {{ a.created_at|eat }}</p>
+  </div>
+{% else %}
+  <p class="note">Nothing has been logged yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

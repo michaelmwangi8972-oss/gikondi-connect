@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Join code | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Join code</h1>
+<p class="about">New members need this code to register. Share it only inside the community WhatsApp group.</p>
+<div class="detail"><small>Current code</small><p><b>{{ code }}</b></p></div>
+{% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+<form method="post" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="join_code">New code</label>
+  <input id="join_code" name="join_code" autocomplete="off" placeholder="For example gikondi-2026">
+  <button class="btn" type="submit">Change code</button>
+</form>
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

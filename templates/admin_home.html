@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Admin | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Admin area</h1>
+<p class="about">Signed in as {{ g.member.name }} ({{ 'Super Admin' if g.member.role == 'super_admin' else 'Admin' }})</p>
+
+<div class="stat-grid">
+  <div class="stat"><b>{{ stats.members }}</b><span>Members</span></div>
+  <div class="stat"><b>{{ stats.new_week }}</b><span>Joined this week</span></div>
+  <div class="stat"><b>{{ stats.students }}</b><span>Students</span></div>
+  <div class="stat"><b>{{ stats.professionals }}</b><span>Professionals</span></div>
+</div>
+
+<h2>Visitors</h2>
+<div class="detail"><small>Today</small><p>{{ visitor.today_visits }} page views · {{ visitor.today_logins }} sign-ins</p></div>
+<div class="detail"><small>Last 7 days</small><p>{{ visitor.week_visits }} page views · {{ visitor.week_logins }} sign-ins</p></div>
+<div class="detail"><small>Last 30 days</small><p>{{ visitor.month_visits }} page views · {{ visitor.month_logins }} sign-ins</p></div>
+<p class="note">Page views count visits to the welcome page. Counts only, nothing about who visited.</p>
+
+<a class="btn" href="{{ url_for('admin_members') }}">Members</a>
+{% if g.member.role == 'super_admin' %}
+  <a class="btn secondary" href="{{ url_for('admin_settings') }}">Join code</a>
+  <a class="btn secondary" href="{{ url_for('admin_log') }}">Action log</a>
+{% endif %}
+<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+{% endblock %}

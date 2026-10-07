@@ -8,11 +8,15 @@
 </head>
 <body>
   <main class="landing">
-    <div class="hero"></div>
+    <div class="hero">
+      <div class="hero-text">
+        <h1>Gikondi Connect</h1>
+        <p>Connect. Learn. Grow.</p>
+      </div>
+    </div>
     <section class="intro">
-      <h1>Gikondi Connect</h1>
-      <p class="tagline">Connect. Learn. Grow.</p>
-      <p class="about">A private home for the Gikondi community to find opportunities, meet one another and grow together.</p>
+      <p class="about">A private home for the Gikondi community to find opportunities, meet one another and grow together. 🌱</p>
+      {% for message in get_flashed_messages() %}<p class="error-box">{{ message }}</p>{% endfor %}
       <a class="btn" href="{{ url_for('login') }}">Sign in with Google</a>
       <p class="note">New here? You'll need the join code from the community WhatsApp group.</p>
     </section>

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Members | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Members</h1>
+<p class="about">{{ members|length }} members. Newest first.</p>
+
+{% for m in members %}
+  {% set manage = can_manage(g.member, m) %}
+  <div class="row-card">
+    <p class="who">{{ m.name }}
+      {% if m.created_at >= week_ago %}<span class="badge new">New</span>{% endif %}
+      {% if m.role == 'super_admin' %}<span class="badge role">Super Admin</span>{% elif m.role == 'admin' %}<span class="badge role">Admin</span>{% endif %}
+      {% if m.status == 'suspended' %}<span class="badge warn">Suspended</span>{% endif %}
+    </p>
+    <p class="meta">{{ member_types[m.member_type] }} · {{ m.county }}</p>
+    <p class="meta">{{ m.phone }} · {{ m.email }}</p>
+    <p class="meta">Joined {{ m.created_at|eat }}</p>
+
+    {% if manage %}
+    <div class="actions">
+      {% if m.status == 'active' %}
+        <form class="inline" method="post" action="{{ url_for('suspend_member', member_id=m.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini" type="submit">Suspend</button>
+        </form>
+      {% elif m.status == 'suspended' %}
+        <form class="inline" method="post" action="{{ url_for('restore_member', member_id=m.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini" type="submit">Restore</button>
+        </form>
+      {% endif %}
+      <a class="mini danger" href="{{ url_for('delete_member', member_id=m.id) }}">Delete</a>
+
+      {% if g.member.role == 'super_admin' and m.status == 'active' %}
+        {% if m.role == 'member' %}
+          <form class="inline" method="post" action="{{ url_for('change_role', member_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="role" value="admin">
+            <button class="mini" type="submit">Make admin</button>
+          </form>
+          {% if is_owner(g.member) %}
+          <form class="inline" method="post" action="{{ url_for('change_role', member_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="role" value="super_admin">
+            <button class="mini" type="submit">Make backup Super Admin</button>
+          </form>
+          {% endif %}
+        {% elif m.role == 'admin' %}
+          <form class="inline" method="post" action="{{ url_for('change_role', member_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="role" value="member">
+            <button class="mini" type="submit">Remove admin</button>
+          </form>
+        {% elif m.role == 'super_admin' %}
+          <form class="inline" method="post" action="{{ url_for('change_role', member_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="role" value="member">
+            <button class="mini" type="submit">Remove Super Admin role</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+{% endfor %}
+
+{% if deleted %}
+  <h2>Recently deleted</h2>
+  <p class="note">Erased permanently 30 days after deletion.</p>
+  {% for m in deleted %}
+    <div class="row-card">
+      <p class="who">{{ m.name }}</p>
+      <p class="meta">Deleted {{ m.deleted_at|eat }}</p>
+      <div class="actions">
+        <form class="inline" method="post" action="{{ url_for('undelete_member', member_id=m.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini" type="submit">Restore</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}
