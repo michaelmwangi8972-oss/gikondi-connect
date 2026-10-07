@@ -1,0 +1,11 @@
+:root { --green: #1f6f5c; --text: #1b1f23; --muted: #5f6b76; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+.landing { max-width: 480px; margin: 0 auto; }
+.hero { height: 220px; background: #cfe8df url("../images/hometown.jpg") center / cover no-repeat; }
+.intro { padding: 24px 20px 32px; text-align: center; }
+h1 { margin: 0; font-size: 1.75rem; }
+.tagline { margin: 4px 0 0; color: var(--green); font-size: 1.1rem; }
+.about { margin: 16px 0 24px; color: var(--muted); line-height: 1.6; }
+.btn { display: block; padding: 14px 16px; border-radius: 8px; background: var(--green); color: #fff; text-decoration: none; font-weight: 600; }
+.note { margin-top: 16px; font-size: 0.85rem; color: var(--muted); }
