@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Reported posts | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Reported posts</h1>
+<p class="about">Posts that members have reported. Three reports hide a post until you decide.</p>
+{% for p in items %}
+  <div class="row-card">
+    <p class="who">{{ p.title }}
+      <span class="badge role">{{ categories[p.category] }}</span>
+      {% if p.status == 'hidden' %}<span class="badge warn">Hidden</span>{% endif %}
+    </p>
+    <p class="meta">{{ p.organisation }} · posted by {{ p.poster_name }}</p>
+    <p class="meta">{{ counts[p.id] }} report{{ '' if counts[p.id] == 1 else 's' }}</p>
+    {% for r in reasons.get(p.id, []) %}<p class="meta">“{{ r }}”</p>{% endfor %}
+    <div class="actions">
+      <a class="mini" href="{{ url_for('opportunity_detail', item_id=p.id) }}">View</a>
+      <form class="inline" method="post" action="{{ url_for('keep_opportunity', item_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini" type="submit">Keep</button>
+      </form>
+      <form class="inline" method="post" action="{{ url_for('delete_opportunity', item_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="reports">
+        <button class="mini danger" type="submit">Remove</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <p class="note">No reported posts. All clear.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

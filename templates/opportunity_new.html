@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Post an opportunity | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Post an opportunity</h1>
+<p class="about">Share a job, internship, scholarship or other chance with the community.</p>
+{% if errors %}
+  <div class="error-box">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>
+{% endif %}
+<form method="post" class="form-page" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="120" placeholder="Software Engineering Intern" value="{{ form.get('title', '') }}">
+
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">Choose a category</option>
+    {% for key, label in categories.items() %}
+      <option value="{{ key }}" {% if form.get('category') == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="organisation">Company or organisation</label>
+  <input id="organisation" name="organisation" maxlength="120" value="{{ form.get('organisation', '') }}">
+
+  <label for="location">Location</label>
+  <input id="location" name="location" maxlength="100" placeholder="Nairobi, or Remote" value="{{ form.get('location', '') }}">
+
+  <label for="deadline">Deadline <span class="hint">(optional)</span></label>
+  <input id="deadline" name="deadline" type="date" value="{{ form.get('deadline', '') }}">
+
+  <label for="description">Details</label>
+  <textarea id="description" name="description" maxlength="2000" placeholder="What is it, who can apply, what is needed?">{{ form.get('description', '') }}</textarea>
+
+  <label for="apply_info">How to apply</label>
+  <input id="apply_info" name="apply_info" maxlength="300" placeholder="A link, email address or phone number" value="{{ form.get('apply_info', '') }}">
+
+  <label class="choice" style="margin-top:18px">
+    <input type="checkbox" name="no_fee" value="yes">
+    I confirm that applicants are not asked to pay any money.
+  </label>
+
+  <button class="btn" type="submit">Post opportunity</button>
+</form>
+<a class="btn secondary" href="{{ url_for('opportunities') }}">Cancel</a>
+{% endblock %}

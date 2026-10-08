@@ -625,5 +625,12 @@ from directory import register_directory
 register_directory(app, db, Member, login_required, COUNTIES, MEMBER_TYPES)
 
 
+# ---------- Opportunities (opportunities.py) ----------
+
+from opportunities import register_opportunities
+register_opportunities(app, db, login_required, admin_required,
+                       log_action, utcnow, read_form)
+
+
 if __name__ == "__main__":
     app.run(debug=True)

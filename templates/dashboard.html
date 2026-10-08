@@ -34,6 +34,16 @@
       </div>
 
       <div class="row-card">
+        <p class="who">💼 Latest opportunities</p>
+        {% for o in latest_opportunities(3) %}
+          <p class="meta"><a href="{{ url_for('opportunity_detail', item_id=o.id) }}"><b>{{ o.title }}</b></a><br>{{ o.organisation }} · {{ o.location }}</p>
+        {% else %}
+          <p class="meta">No opportunities yet. Be the first to share one.</p>
+        {% endfor %}
+        <a class="mini" href="{{ url_for('opportunities') }}">See all</a>
+      </div>
+
+      <div class="row-card">
         <p class="who">📅 Upcoming events</p>
         {% for e in next_events %}
           <p class="meta"><b>{{ e.title }}</b><br>{{ e.starts_at|eatlong }} · {{ e.location }}</p>
@@ -43,7 +53,8 @@
         {% if next_events %}<a class="mini" href="{{ url_for('events') }}">See all events</a>{% endif %}
       </div>
 
-      <a class="btn" href="{{ url_for('directory') }}">Find members</a>
+      <a class="btn" href="{{ url_for('opportunities') }}">Opportunities</a>
+      <a class="btn secondary" href="{{ url_for('directory') }}">Find members</a>
       <a class="btn secondary" href="{{ url_for('profile') }}">My profile</a>
       {% if member.role in ['admin', 'super_admin'] %}
         <a class="btn secondary" href="{{ url_for('admin_home') }}">Admin area</a>

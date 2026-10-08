@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} | Gikondi Connect{% endblock %}
+{% block content %}
+{% if p.status == 'hidden' %}
+  <div class="error-box"><p>This post is hidden because members reported it. It is waiting for an admin to review it.</p></div>
+{% endif %}
+
+<div class="profile-head">
+  <h1>{{ p.title }}</h1>
+  <p class="about"><span class="tag">{{ categories[p.category] }}</span> &nbsp;{{ p.organisation }}</p>
+</div>
+
+<div class="detail"><small>Where</small><p>{{ p.location }}</p></div>
+<div class="detail"><small>Deadline</small>
+  <p>{% if p.deadline %}{{ p.deadline.strftime('%d %B %Y') }}{% if expired %} (closed){% endif %}{% else %}No deadline given{% endif %}</p>
+</div>
+<div class="detail"><small>Details</small><p class="body-text">{{ p.description }}</p></div>
+<div class="detail"><small>How to apply</small>
+  {% if p.apply_info|is_url %}
+    <p><a href="{{ p.apply_info }}" target="_blank" rel="noopener noreferrer nofollow">{{ p.apply_info }}</a></p>
+  {% else %}
+    <p>{{ p.apply_info }}</p>
+  {% endif %}
+</div>
+<div class="detail"><small>Posted by</small>
+  <p><a href="{{ url_for('member_detail', member_id=p.poster_id) }}">{{ p.poster_name }}</a> · {{ p.created_at|eat }}</p>
+</div>
+
+<div class="warn-box">Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
+
+{% if p.status == 'active' and p.poster_id != g.member.id %}
+  {% if already_reported %}
+    <p class="note">You have reported this post. Thank you.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('report_opportunity', item_id=p.id) }}" class="form-page">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="reason">Something wrong with this post? <span class="hint">(optional reason)</span></label>
+      <input id="reason" name="reason" maxlength="200" placeholder="For example: asks for money">
+      <div class="actions" style="margin-top:10px"><button class="mini danger" type="submit">Report this post</button></div>
+    </form>
+  {% endif %}
+{% endif %}
+
+{% if can_delete %}
+  <form method="post" action="{{ url_for('delete_opportunity', item_id=p.id) }}" class="form-page">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="actions" style="margin-top:14px"><button class="mini danger" type="submit">Delete this post</button></div>
+  </form>
+{% endif %}
+
+<a class="btn secondary" href="{{ url_for('opportunities') }}">Back to opportunities</a>
+{% endblock %}
