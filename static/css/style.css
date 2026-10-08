@@ -73,3 +73,10 @@ form.inline { display: inline; margin: 0; }
 .mini { display: inline-block; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--green); background: #fff; color: var(--green-dark); font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: none; font-family: inherit; }
 .mini.danger { border-color: #c0392b; color: #a12622; }
 .btn.danger-btn { background: #c0392b; box-shadow: none; }
+.stat-grid.three { grid-template-columns: repeat(3, 1fr); margin: 0 0 18px; }
+.person { display: block; text-decoration: none; color: inherit; transition: transform 0.15s, box-shadow 0.15s; }
+.person:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(31, 138, 112, 0.15); }
+.pager { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
+.body-text { white-space: pre-line; margin: 8px 0 0; line-height: 1.5; }
+.dash .row-card { text-align: left; margin-bottom: 14px; }
+form input[type="datetime-local"] { width: 100%; padding: 13px; font-size: 1rem; font-family: inherit; border: 2px solid var(--line); border-radius: 12px; background: #fff; }

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Events | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Events</h1>
+<p class="about">Times are in Kenya time.</p>
+{% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+<form method="post" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="120" value="{{ form.title }}">
+  <label for="starts_at">Date and time</label>
+  <input id="starts_at" name="starts_at" type="datetime-local" value="{{ form.starts_at }}">
+  <label for="location">Where</label>
+  <input id="location" name="location" maxlength="150" value="{{ form.location }}">
+  <label for="description">Details <span class="hint">(optional)</span></label>
+  <textarea id="description" name="description" maxlength="1000">{{ form.description }}</textarea>
+  <button class="btn" type="submit">Post event</button>
+</form>
+
+<h2>All events</h2>
+{% for e in items %}
+  <div class="row-card">
+    <p class="who">{{ e.title }}{% if e.starts_at < now %} <span class="badge warn">Past</span>{% endif %}</p>
+    <p class="meta">{{ e.starts_at|eatlong }} · {{ e.location }}</p>
+    <div class="actions">
+      <form class="inline" method="post" action="{{ url_for('delete_event', item_id=e.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini danger" type="submit">Delete</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <p class="note">No events yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

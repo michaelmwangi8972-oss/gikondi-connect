@@ -14,8 +14,37 @@
         <p>{{ member_types[member.member_type] }} · {{ member.county }}</p>
       </div>
     </div>
-    <section class="intro">
-      <a class="btn" href="{{ url_for('profile') }}">My profile</a>
+    <section class="intro dash">
+      <div class="stat-grid three">
+        <div class="stat"><b>{{ stats.members }}</b><span>Members</span></div>
+        <div class="stat"><b>{{ stats.students }}</b><span>Students</span></div>
+        <div class="stat"><b>{{ stats.professionals }}</b><span>Professionals</span></div>
+      </div>
+
+      <div class="row-card">
+        <p class="who">📢 Latest announcement</p>
+        {% if latest %}
+          <p class="who">{{ latest.title }}</p>
+          <p class="meta">{{ latest.created_at|eat }}</p>
+          <p class="body-text">{{ latest.body|truncate(140) }}</p>
+          <a class="mini" href="{{ url_for('announcements') }}">Read all</a>
+        {% else %}
+          <p class="meta">Nothing yet. Check back soon.</p>
+        {% endif %}
+      </div>
+
+      <div class="row-card">
+        <p class="who">📅 Upcoming events</p>
+        {% for e in next_events %}
+          <p class="meta"><b>{{ e.title }}</b><br>{{ e.starts_at|eatlong }} · {{ e.location }}</p>
+        {% else %}
+          <p class="meta">No events scheduled yet.</p>
+        {% endfor %}
+        {% if next_events %}<a class="mini" href="{{ url_for('events') }}">See all events</a>{% endif %}
+      </div>
+
+      <a class="btn" href="{{ url_for('directory') }}">Find members</a>
+      <a class="btn secondary" href="{{ url_for('profile') }}">My profile</a>
       {% if member.role in ['admin', 'super_admin'] %}
         <a class="btn secondary" href="{{ url_for('admin_home') }}">Admin area</a>
       {% endif %}

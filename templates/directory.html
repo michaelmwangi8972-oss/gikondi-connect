@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Members | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Our community</h1>
+<p class="about">Find people by name, skill, county or what they do.</p>
+
+<form method="get" action="{{ url_for('directory') }}" class="form-page">
+  <label for="q">Search</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="Name, skill or what they do" maxlength="60">
+
+  <label for="county">County</label>
+  <select id="county" name="county">
+    <option value="">All counties</option>
+    {% for c in counties %}
+      <option value="{{ c }}" {% if county == c %}selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="type">Member type</label>
+  <select id="type" name="type">
+    <option value="">Students and professionals</option>
+    {% for key, label in member_types.items() %}
+      <option value="{{ key }}" {% if mtype == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+
+  <button class="btn" type="submit">Search</button>
+</form>
+
+<p class="note">{{ results.total }} member{{ '' if results.total == 1 else 's' }} found</p>
+
+{% for p in results.items %}
+  <a class="row-card person" href="{{ url_for('member_detail', member_id=p.id) }}">
+    <p class="who">{{ p.name }} <span class="tag">{{ member_types[p.member_type] }}</span></p>
+    <p class="meta">{{ p.county }} · {{ p.speciality }}</p>
+    {% if p.skills %}<p class="meta">Skills: {{ p.skills }}</p>{% endif %}
+  </a>
+{% else %}
+  <p class="note">No one matches that search yet. Try fewer words or another county.</p>
+{% endfor %}
+
+{% if results.pages > 1 %}
+  <div class="pager">
+    {% if results.has_prev %}<a class="mini" href="{{ url_for('directory', q=q, county=county, type=mtype, page=results.prev_num) }}">Previous</a>{% else %}<span></span>{% endif %}
+    <span class="meta">Page {{ results.page }} of {{ results.pages }}</span>
+    {% if results.has_next %}<a class="mini" href="{{ url_for('directory', q=q, county=county, type=mtype, page=results.next_num) }}">Next</a>{% else %}<span></span>{% endif %}
+  </div>
+{% endif %}
+
+<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+{% endblock %}

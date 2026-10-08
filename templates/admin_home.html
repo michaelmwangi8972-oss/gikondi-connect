@@ -18,6 +18,8 @@
 <p class="note">Page views count visits to the welcome page. Counts only, nothing about who visited.</p>
 
 <a class="btn" href="{{ url_for('admin_members') }}">Members</a>
+<a class="btn secondary" href="{{ url_for('admin_announcements') }}">Announcements</a>
+<a class="btn secondary" href="{{ url_for('admin_events') }}">Events</a>
 {% if g.member.role == 'super_admin' %}
   <a class="btn secondary" href="{{ url_for('admin_settings') }}">Join code</a>
   <a class="btn secondary" href="{{ url_for('admin_log') }}">Action log</a>

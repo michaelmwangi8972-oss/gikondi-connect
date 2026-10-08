@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="profile-head">
+  <h1>{{ person.name }}</h1>
+  <p class="about"><span class="tag">{{ member_types[person.member_type] }}</span> &nbsp;{{ person.county }}</p>
+</div>
+
+<div class="detail"><small>What they do</small><p>{{ person.speciality }}</p></div>
+{% if person.skills %}<div class="detail"><small>Skills</small><p>{{ person.skills }}</p></div>{% endif %}
+{% if person.interests %}<div class="detail"><small>Career interests</small><p>{{ person.interests }}</p></div>{% endif %}
+{% if person.bio %}<div class="detail"><small>About</small><p>{{ person.bio }}</p></div>{% endif %}
+<div class="detail"><small>Phone</small><p>{{ person.phone }}</p></div>
+
+<a class="btn" href="tel:{{ person.phone }}">Call</a>
+<a class="btn secondary" href="https://wa.me/{{ person.phone|intl }}">Message on WhatsApp</a>
+<a class="btn secondary" href="{{ url_for('directory') }}">Back to members</a>
+{% endblock %}

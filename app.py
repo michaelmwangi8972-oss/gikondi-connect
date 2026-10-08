@@ -48,11 +48,18 @@ def utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def to_eat(dt):
+    return dt.replace(tzinfo=timezone.utc).astimezone(EAT)
+
+
 @app.template_filter("eat")
 def eat_filter(dt):
-    if dt is None:
-        return ""
-    return dt.replace(tzinfo=timezone.utc).astimezone(EAT).strftime("%d %b %Y, %H:%M")
+    return "" if dt is None else to_eat(dt).strftime("%d %b %Y, %H:%M")
+
+
+@app.template_filter("eatlong")
+def eatlong_filter(dt):
+    return "" if dt is None else to_eat(dt).strftime("%A %d %B %Y, %I:%M %p")
 
 
 # ---------- Database models ----------
@@ -98,6 +105,24 @@ class DailyStat(db.Model):
     day = db.Column(db.String(10), primary_key=True)
     visits = db.Column(db.Integer, nullable=False, default=0)
     logins = db.Column(db.Integer, nullable=False, default=0)
+
+
+class Announcement(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    body = db.Column(db.String(2000), nullable=False)
+    author_name = db.Column(db.String(100), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+
+class Event(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.String(1000), nullable=False, default="")
+    location = db.Column(db.String(150), nullable=False)
+    starts_at = db.Column(db.DateTime, nullable=False)
+    author_name = db.Column(db.String(100), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
 
 
 with app.app_context():
@@ -150,6 +175,21 @@ def purge_old_deletions():
     Member.query.filter(Member.status == "deleted",
                         Member.deleted_at < cutoff).delete()
     db.session.commit()
+
+
+def upcoming_events(limit=None):
+    query = Event.query.filter(Event.starts_at >= utcnow()) \
+        .order_by(Event.starts_at)
+    return query.limit(limit).all() if limit else query.all()
+
+
+def parse_event_time(text):
+    """Admin enters Kenya time; we store UTC."""
+    try:
+        local = datetime.strptime(text, "%Y-%m-%dT%H:%M")
+    except ValueError:
+        return None
+    return local.replace(tzinfo=EAT).astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def login_required(view):
@@ -283,8 +323,30 @@ def register():
 @app.route("/dashboard")
 @login_required
 def dashboard():
+    active = Member.query.filter_by(status="active")
+    stats = {
+        "members": active.count(),
+        "students": active.filter_by(member_type="student").count(),
+        "professionals": active.filter_by(member_type="professional").count(),
+    }
+    latest = Announcement.query.order_by(Announcement.created_at.desc()).first()
     return render_template("dashboard.html", member=g.member,
-                           member_types=MEMBER_TYPES)
+                           member_types=MEMBER_TYPES, stats=stats,
+                           latest=latest, next_events=upcoming_events(3))
+
+
+@app.route("/announcements")
+@login_required
+def announcements():
+    items = Announcement.query.order_by(Announcement.created_at.desc()) \
+        .limit(30).all()
+    return render_template("announcements.html", items=items)
+
+
+@app.route("/events")
+@login_required
+def events():
+    return render_template("events.html", items=upcoming_events())
 
 
 @app.route("/profile")
@@ -448,6 +510,85 @@ def change_role(member_id):
     return redirect(url_for("admin_members"))
 
 
+@app.route("/admin/announcements", methods=["GET", "POST"])
+@admin_required
+def admin_announcements():
+    error, form = "", {"title": "", "body": ""}
+    if request.method == "POST":
+        form = read_form(("title", "body"))
+        if not 3 <= len(form["title"]) <= 120:
+            error = "Give the announcement a title (3 to 120 characters)."
+        elif not 3 <= len(form["body"]) <= 2000:
+            error = "Write the message (up to 2000 characters)."
+        else:
+            db.session.add(Announcement(title=form["title"], body=form["body"],
+                                        author_name=g.member.name))
+            log_action("Posted announcement", form["title"])
+            db.session.commit()
+            flash("Announcement posted.")
+            return redirect(url_for("admin_announcements"))
+    items = Announcement.query.order_by(Announcement.created_at.desc()) \
+        .limit(50).all()
+    return render_template("admin_announcements.html", items=items,
+                           form=form, error=error)
+
+
+@app.route("/admin/announcements/<int:item_id>/delete", methods=["POST"])
+@admin_required
+def delete_announcement(item_id):
+    item = db.session.get(Announcement, item_id)
+    if item is None:
+        abort(404)
+    log_action("Deleted announcement", item.title)
+    db.session.delete(item)
+    db.session.commit()
+    return redirect(url_for("admin_announcements"))
+
+
+@app.route("/admin/events", methods=["GET", "POST"])
+@admin_required
+def admin_events():
+    error = ""
+    form = {"title": "", "description": "", "location": "", "starts_at": ""}
+    if request.method == "POST":
+        form = read_form(("title", "description", "location", "starts_at"))
+        starts = parse_event_time(form["starts_at"])
+        if not 3 <= len(form["title"]) <= 120:
+            error = "Give the event a title (3 to 120 characters)."
+        elif not 2 <= len(form["location"]) <= 150:
+            error = "Add where it takes place."
+        elif len(form["description"]) > 1000:
+            error = "Keep the description under 1000 characters."
+        elif starts is None:
+            error = "Choose the date and time."
+        elif starts < utcnow() - timedelta(hours=1):
+            error = "The date and time must be in the future."
+        else:
+            db.session.add(Event(title=form["title"],
+                                 description=form["description"],
+                                 location=form["location"], starts_at=starts,
+                                 author_name=g.member.name))
+            log_action("Posted event", form["title"])
+            db.session.commit()
+            flash("Event posted.")
+            return redirect(url_for("admin_events"))
+    items = Event.query.order_by(Event.starts_at.desc()).limit(50).all()
+    return render_template("admin_events.html", items=items, form=form,
+                           error=error, now=utcnow())
+
+
+@app.route("/admin/events/<int:item_id>/delete", methods=["POST"])
+@admin_required
+def delete_event(item_id):
+    item = db.session.get(Event, item_id)
+    if item is None:
+        abort(404)
+    log_action("Deleted event", item.title)
+    db.session.delete(item)
+    db.session.commit()
+    return redirect(url_for("admin_events"))
+
+
 @app.route("/admin/settings", methods=["GET", "POST"])
 @super_required
 def admin_settings():
@@ -476,6 +617,12 @@ def admin_log():
     actions = AdminAction.query.order_by(AdminAction.created_at.desc()) \
         .limit(200).all()
     return render_template("admin_log.html", actions=actions)
+
+
+# ---------- Member directory (directory.py) ----------
+
+from directory import register_directory
+register_directory(app, db, Member, login_required, COUNTIES, MEMBER_TYPES)
 
 
 if __name__ == "__main__":

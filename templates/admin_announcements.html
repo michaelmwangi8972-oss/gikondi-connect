@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Announcements | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Announcements</h1>
+<p class="about">Everyone sees these on their dashboard.</p>
+{% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+<form method="post" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="120" value="{{ form.title }}">
+  <label for="body">Message</label>
+  <textarea id="body" name="body" maxlength="2000">{{ form.body }}</textarea>
+  <button class="btn" type="submit">Post announcement</button>
+</form>
+
+<h2>Posted</h2>
+{% for a in items %}
+  <div class="row-card">
+    <p class="who">{{ a.title }}</p>
+    <p class="meta">{{ a.created_at|eat }} · {{ a.author_name }}</p>
+    <div class="actions">
+      <form class="inline" method="post" action="{{ url_for('delete_announcement', item_id=a.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini danger" type="submit">Delete</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <p class="note">Nothing posted yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

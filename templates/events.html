@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Events | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Upcoming events</h1>
+{% for e in items %}
+  <div class="row-card">
+    <p class="who">{{ e.title }}</p>
+    <p class="meta">📅 {{ e.starts_at|eatlong }}</p>
+    <p class="meta">📍 {{ e.location }}</p>
+    {% if e.description %}<p class="body-text">{{ e.description }}</p>{% endif %}
+  </div>
+{% else %}
+  <p class="note">No events scheduled yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+{% endblock %}

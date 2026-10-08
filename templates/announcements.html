@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Announcements | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Announcements</h1>
+{% for a in items %}
+  <div class="row-card">
+    <p class="who">{{ a.title }}</p>
+    <p class="meta">{{ a.created_at|eat }} · {{ a.author_name }}</p>
+    <p class="body-text">{{ a.body }}</p>
+  </div>
+{% else %}
+  <p class="note">No announcements yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+{% endblock %}
