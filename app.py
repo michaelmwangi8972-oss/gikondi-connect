@@ -9,18 +9,35 @@ from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
 
 load_dotenv()
+PRODUCTION = os.environ.get("PRODUCTION") == "1"
+
+
+class ForceHTTPS:
+    """In production the site is only ever served over HTTPS."""
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        environ["wsgi.url_scheme"] = "https"
+        return self.wsgi_app(environ, start_response)
+
+
 app = Flask(__name__)
+if PRODUCTION:
+    app.wsgi_app = ForceHTTPS(app.wsgi_app)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///gikondi.db"
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("PRODUCTION") == "1"
+app.config["SESSION_COOKIE_SECURE"] = PRODUCTION
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 db = SQLAlchemy(app)
 CSRFProtect(app)
 
 JOIN_CODE = os.environ["JOIN_CODE"].strip().lower()
 SUPER_ADMIN_EMAIL = os.environ["SUPER_ADMIN_EMAIL"].strip().lower()
+MAX_JOIN_FAILURES = 5
 EAT = timezone(timedelta(hours=3))
 MEMBER_TYPES = {"student": "Student", "professional": "Working professional"}
 REQUIRED_KEYS = ("name", "phone", "county", "member_type", "speciality")
@@ -45,6 +62,22 @@ oauth.register(
     server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
     client_kwargs={"scope": "openid email profile"},
 )
+
+
+@app.after_request
+def security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; "
+        "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+        "base-uri 'self'; form-action 'self'")
+    if PRODUCTION:
+        response.headers.setdefault("Strict-Transport-Security",
+                                    "max-age=31536000")
+    return response
 
 
 def utcnow():
@@ -128,6 +161,12 @@ class Event(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow)
 
 
+class JoinFailure(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    google_id = db.Column(db.String(64), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+
 with app.app_context():
     db.create_all()
 
@@ -177,6 +216,8 @@ def purge_old_deletions():
     cutoff = utcnow() - timedelta(days=30)
     Member.query.filter(Member.status == "deleted",
                         Member.deleted_at < cutoff).delete()
+    JoinFailure.query.filter(
+        JoinFailure.created_at < utcnow() - timedelta(days=1)).delete()
     db.session.commit()
 
 
@@ -264,6 +305,11 @@ def home():
     return render_template("landing.html")
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
 @app.route("/login")
 def login():
     return oauth.google.authorize_redirect(
@@ -307,8 +353,17 @@ def register():
     if request.method == "POST":
         form = read_form(REQUIRED_KEYS + ("join_code",))
         errors, phone = validate_profile(form)
-        if not hmac.compare_digest(form["join_code"].lower().encode(),
-                                   get_join_code().encode()):
+        recent_failures = JoinFailure.query.filter(
+            JoinFailure.google_id == pending["google_id"],
+            JoinFailure.created_at >= utcnow() - timedelta(hours=1),
+        ).count()
+        if recent_failures >= MAX_JOIN_FAILURES:
+            errors.append("Too many wrong codes. Please try again in an hour, "
+                          "or ask an admin for the code.")
+        elif not hmac.compare_digest(form["join_code"].lower().encode(),
+                                     get_join_code().encode()):
+            db.session.add(JoinFailure(google_id=pending["google_id"]))
+            db.session.commit()
             errors.append("That join code is not correct.")
         if not errors:
             owner = pending["verified"] and \

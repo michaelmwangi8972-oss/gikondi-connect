@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gikondi Connect</title>
+  <meta name="description" content="Gikondi Connect is the private home of the Gikondi community: opportunities, members and events.">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -19,6 +20,7 @@
       {% for message in get_flashed_messages() %}<p class="error-box">{{ message }}</p>{% endfor %}
       <a class="btn" href="{{ url_for('login') }}">Sign in with Google</a>
       <p class="note">New here? You'll need the join code from the community WhatsApp group.</p>
+      <p class="note"><a href="{{ url_for('privacy') }}">Privacy</a></p>
     </section>
   </main>
 </body>

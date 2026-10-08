@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Privacy | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>Privacy</h1>
+<p class="about">Gikondi Connect is a private community platform run by volunteers for people from Gikondi. This is what it does with your information.</p>
+
+<div class="detail"><small>What we keep</small>
+  <p>When you sign in with Google we receive your name and email address. We never see your Google password, and Gikondi Connect has no passwords of its own. When you join you also give your phone number, county, whether you are a student or a working professional, and what you do. Skills, career interests, a short bio, opportunity posts and images are optional and only kept if you add them.</p>
+</div>
+<div class="detail"><small>Who can see it</small>
+  <p>Only signed-in members can see the directory. Members can see your name, county, what you do, your skills and interests, and your phone number. Your email address is visible only to admins.</p>
+</div>
+<div class="detail"><small>Cookies</small>
+  <p>We use one cookie to keep you signed in for up to 30 days after your last visit. We do not use advertising or tracking cookies.</p>
+</div>
+<div class="detail"><small>Visitor counts</small>
+  <p>Admins see simple daily counts of visits and sign-ins. These counts do not identify anyone.</p>
+</div>
+<div class="detail"><small>Keeping your information safe</small>
+  <p>Pages are served over HTTPS and admin tools are restricted to admins. Please do not share the join code outside the community, and never use members' phone numbers for spam or to ask for money.</p>
+</div>
+<div class="detail"><small>Deleting your information</small>
+  <p>Ask any admin to delete your account. Deleted accounts are held for 30 days in case of a mistake, then erased permanently. You can delete your own opportunity posts at any time, and admins can remove any that remain.</p>
+</div>
+<div class="detail"><small>Questions</small>
+  <p>Ask an admin in the community WhatsApp group.</p>
+</div>
+
+<a class="btn secondary" href="{{ url_for('home') }}">Back</a>
+{% endblock %}
