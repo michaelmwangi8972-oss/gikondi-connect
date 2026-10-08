@@ -1,13 +1,18 @@
-import re
+import os, re, uuid
 from datetime import datetime, timedelta
-from flask import render_template, request, redirect, url_for, flash, g, abort
+from flask import (render_template, request, redirect, url_for, flash, g,
+                   abort, send_from_directory)
 from sqlalchemy import func, or_
+from PIL import Image, ImageOps
 
+Image.MAX_IMAGE_PIXELS = 25_000_000
 CATEGORIES = {
     "job": "Job", "internship": "Internship", "attachment": "Attachment",
     "scholarship": "Scholarship", "fellowship": "Fellowship",
     "competition": "Competition", "training": "Training",
 }
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+FILE_RE = re.compile(r"[0-9a-f]{32}(_t)?\.jpg")
 PER_PAGE = 20
 REPORT_LIMIT = 3
 DAILY_POST_LIMIT = 5
@@ -19,6 +24,10 @@ def _escape_like(text):
 
 def register_opportunities(app, db, login_required, admin_required,
                            log_action, utcnow, read_form):
+
+    upload_dir = os.path.join(app.instance_path, "uploads")
+    os.makedirs(upload_dir, exist_ok=True)
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
     class Opportunity(db.Model):
         id = db.Column(db.Integer, primary_key=True)
@@ -45,8 +54,15 @@ def register_opportunities(app, db, login_required, admin_required,
             db.UniqueConstraint("opportunity_id", "reporter_id"),
         )
 
+    class OpportunityImage(db.Model):
+        id = db.Column(db.Integer, primary_key=True)
+        opportunity_id = db.Column(db.Integer, nullable=False, unique=True)
+        filename = db.Column(db.String(60), nullable=False)
+
     with app.app_context():
         db.create_all()
+
+    # ----- helpers -----
 
     def today_eat():
         return (utcnow() + timedelta(hours=3)).date()
@@ -66,9 +82,53 @@ def register_opportunities(app, db, login_required, admin_required,
     def is_admin(member):
         return member.role in ("admin", "super_admin")
 
+    def save_image(file):
+        """Check the upload really is an image, shrink it, strip metadata."""
+        try:
+            Image.open(file.stream).verify()
+            file.stream.seek(0)
+            img = Image.open(file.stream)
+            if img.format not in ALLOWED_FORMATS:
+                raise ValueError("format")
+            img = ImageOps.exif_transpose(img)
+            if img.mode in ("RGBA", "LA", "P"):
+                img = img.convert("RGBA")
+                background = Image.new("RGB", img.size, "white")
+                background.paste(img, mask=img.split()[-1])
+                img = background
+            else:
+                img = img.convert("RGB")
+        except Exception:
+            raise ValueError("Please upload a JPG, PNG or WebP image.")
+        base = uuid.uuid4().hex
+        full = img.copy()
+        full.thumbnail((1200, 1200))
+        full.save(os.path.join(upload_dir, base + ".jpg"), "JPEG",
+                  quality=82, optimize=True)
+        small = img.copy()
+        small.thumbnail((480, 480))
+        small.save(os.path.join(upload_dir, base + "_t.jpg"), "JPEG",
+                   quality=72, optimize=True)
+        return base + ".jpg"
+
+    def remove_image(opportunity_id):
+        row = OpportunityImage.query.filter_by(
+            opportunity_id=opportunity_id).first()
+        if row:
+            for name in (row.filename, row.filename.replace(".jpg", "_t.jpg")):
+                try:
+                    os.remove(os.path.join(upload_dir, name))
+                except OSError:
+                    pass
+            db.session.delete(row)
+
     @app.template_filter("is_url")
     def is_url(text):
         return bool(re.fullmatch(r"https?://\S+", text or ""))
+
+    @app.template_filter("thumb")
+    def thumb(name):
+        return name.replace(".jpg", "_t.jpg")
 
     @app.context_processor
     def opportunity_helpers():
@@ -76,6 +136,25 @@ def register_opportunities(app, db, login_required, admin_required,
             return active_query().order_by(
                 Opportunity.created_at.desc()).limit(limit).all()
         return {"latest_opportunities": latest_opportunities}
+
+    @app.errorhandler(413)
+    def too_large(error):
+        flash("That image is too large. Please choose one under 5 MB.")
+        return redirect(url_for("new_opportunity"))
+
+    # ----- images (signed-in members only) -----
+
+    @app.route("/uploads/<filename>")
+    @login_required
+    def uploaded_image(filename):
+        if not FILE_RE.fullmatch(filename):
+            abort(404)
+        response = send_from_directory(upload_dir, filename)
+        response.headers["Cache-Control"] = "private, max-age=3600"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    # ----- member pages -----
 
     @app.route("/opportunities")
     @login_required
@@ -95,8 +174,17 @@ def register_opportunities(app, db, login_required, admin_required,
             query = query.filter(Opportunity.category == category)
         results = query.order_by(Opportunity.created_at.desc()).paginate(
             page=page, per_page=PER_PAGE, error_out=False)
+        ids = [p.id for p in results.items]
+        images = {}
+        if ids:
+            images = {
+                i.opportunity_id: i.filename
+                for i in OpportunityImage.query.filter(
+                    OpportunityImage.opportunity_id.in_(ids)).all()
+            }
         return render_template("opportunities.html", results=results, q=q,
-                               category=category, categories=CATEGORIES)
+                               category=category, categories=CATEGORIES,
+                               images=images)
 
     @app.route("/opportunities/new", methods=["GET", "POST"])
     @login_required
@@ -134,6 +222,14 @@ def register_opportunities(app, db, login_required, admin_required,
             if recent >= DAILY_POST_LIMIT:
                 errors.append("You can post up to 5 opportunities a day. "
                               "Please try again tomorrow.")
+            filename = None
+            if not errors:
+                upload = request.files.get("image")
+                if upload and upload.filename:
+                    try:
+                        filename = save_image(upload)
+                    except ValueError as problem:
+                        errors.append(str(problem))
             if not errors:
                 item = Opportunity(
                     poster_id=g.member.id, poster_name=g.member.name,
@@ -143,6 +239,10 @@ def register_opportunities(app, db, login_required, admin_required,
                     description=form["description"],
                     apply_info=form["apply_info"])
                 db.session.add(item)
+                db.session.flush()
+                if filename:
+                    db.session.add(OpportunityImage(
+                        opportunity_id=item.id, filename=filename))
                 db.session.commit()
                 flash("Opportunity posted.")
                 return redirect(url_for("opportunity_detail", item_id=item.id))
@@ -160,9 +260,12 @@ def register_opportunities(app, db, login_required, admin_required,
         already = OpportunityReport.query.filter_by(
             opportunity_id=p.id, reporter_id=g.member.id).first() is not None
         expired = p.deadline is not None and p.deadline < today_eat()
+        image_row = OpportunityImage.query.filter_by(
+            opportunity_id=p.id).first()
         return render_template(
             "opportunity_detail.html", p=p, categories=CATEGORIES,
             expired=expired, already_reported=already,
+            image=image_row.filename if image_row else None,
             can_delete=(p.poster_id == g.member.id or admin))
 
     @app.route("/opportunities/<int:item_id>/report", methods=["POST"])
@@ -195,6 +298,7 @@ def register_opportunities(app, db, login_required, admin_required,
         if not own and not is_admin(g.member):
             abort(404)
         p.status = "removed"
+        remove_image(p.id)
         if not own:
             log_action("Removed opportunity", p.title)
         db.session.commit()
@@ -202,6 +306,8 @@ def register_opportunities(app, db, login_required, admin_required,
         if request.form.get("next") == "reports" and is_admin(g.member):
             return redirect(url_for("admin_reports"))
         return redirect(url_for("opportunities"))
+
+    # ----- admin pages -----
 
     @app.route("/admin/reports")
     @admin_required

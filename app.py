@@ -13,6 +13,9 @@ app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///gikondi.db"
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("PRODUCTION") == "1"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 db = SQLAlchemy(app)
 CSRFProtect(app)
 
@@ -252,6 +255,12 @@ def validate_profile(form):
 @app.route("/")
 def home():
     bump("visits")
+    member_id = session.get("member_id")
+    if member_id:
+        member = db.session.get(Member, member_id)
+        if member and member.status == "active":
+            return redirect(url_for("dashboard"))  # already signed in
+        session.clear()
     return render_template("landing.html")
 
 
@@ -277,6 +286,7 @@ def auth_callback():
             member.role = "super_admin"
             db.session.commit()
         session["member_id"] = member.id
+        session.permanent = True
         bump("logins")
         return redirect(url_for("dashboard"))
     session["pending"] = {
@@ -313,6 +323,7 @@ def register():
             db.session.commit()
             session.clear()
             session["member_id"] = member.id
+            session.permanent = True
             bump("logins")
             return redirect(url_for("dashboard"))
     return render_template("register.html", counties=COUNTIES,

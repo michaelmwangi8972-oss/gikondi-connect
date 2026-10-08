@@ -26,6 +26,9 @@
     <p class="who">{{ p.title }} <span class="tag">{{ categories[p.category] }}</span></p>
     <p class="meta">{{ p.organisation }} · {{ p.location }}</p>
     <p class="meta">{% if p.deadline %}Deadline {{ p.deadline.strftime('%d %b %Y') }}{% else %}No deadline{% endif %}</p>
+    {% if images.get(p.id) %}
+      <img class="thumb" src="{{ url_for('uploaded_image', filename=images[p.id]|thumb) }}" alt="Poster for {{ p.title }}" loading="lazy">
+    {% endif %}
   </a>
 {% else %}
   <p class="note">Nothing matches yet. Try another search, or post one yourself.</p>

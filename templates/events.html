@@ -8,6 +8,10 @@
     <p class="meta">📅 {{ e.starts_at|eatlong }}</p>
     <p class="meta">📍 {{ e.location }}</p>
     {% if e.description %}<p class="body-text">{{ e.description }}</p>{% endif %}
+    <div class="actions">
+      <a class="mini" target="_blank" rel="noopener noreferrer"
+         href="https://wa.me/?text={{ (e.title ~ ' on ' ~ (e.starts_at|eatlong) ~ ' at ' ~ e.location ~ ' - Gikondi Connect ' ~ url_for('events', _external=True))|urlencode }}">Share on WhatsApp</a>
+    </div>
   </div>
 {% else %}
   <p class="note">No events scheduled yet.</p>

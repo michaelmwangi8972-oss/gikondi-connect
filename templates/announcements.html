@@ -7,6 +7,10 @@
     <p class="who">{{ a.title }}</p>
     <p class="meta">{{ a.created_at|eat }} · {{ a.author_name }}</p>
     <p class="body-text">{{ a.body }}</p>
+    <div class="actions">
+      <a class="mini" target="_blank" rel="noopener noreferrer"
+         href="https://wa.me/?text={{ (a.title ~ ' - Gikondi Connect ' ~ url_for('announcements', _external=True))|urlencode }}">Share on WhatsApp</a>
+    </div>
   </div>
 {% else %}
   <p class="note">No announcements yet.</p>

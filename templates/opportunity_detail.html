@@ -10,6 +10,10 @@
   <p class="about"><span class="tag">{{ categories[p.category] }}</span> &nbsp;{{ p.organisation }}</p>
 </div>
 
+{% if image %}
+  <img class="poster" src="{{ url_for('uploaded_image', filename=image) }}" alt="Poster for {{ p.title }}">
+{% endif %}
+
 <div class="detail"><small>Where</small><p>{{ p.location }}</p></div>
 <div class="detail"><small>Deadline</small>
   <p>{% if p.deadline %}{{ p.deadline.strftime('%d %B %Y') }}{% if expired %} (closed){% endif %}{% else %}No deadline given{% endif %}</p>
@@ -27,6 +31,11 @@
 </div>
 
 <div class="warn-box">Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
+
+{% if p.status == 'active' %}
+  <a class="btn" target="_blank" rel="noopener noreferrer"
+     href="https://wa.me/?text={{ (p.title ~ ' - Gikondi Connect ' ~ url_for('opportunity_detail', item_id=p.id, _external=True))|urlencode }}">Share on WhatsApp</a>
+{% endif %}
 
 {% if p.status == 'active' and p.poster_id != g.member.id %}
   {% if already_reported %}
