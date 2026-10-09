@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Announcements | Gikondi Connect{% endblock %}
 {% block content %}
-<h1>Announcements</h1>
+<h1>📢 Announcements</h1>
+<p class="about">News from the community admins.</p>
 {% for a in items %}
   <div class="row-card">
     <p class="who">{{ a.title }}</p>
@@ -9,11 +10,11 @@
     <p class="body-text">{{ a.body }}</p>
     <div class="actions">
       <a class="mini" target="_blank" rel="noopener noreferrer"
-         href="https://wa.me/?text={{ (a.title ~ ' - Gikondi Connect ' ~ url_for('announcements', _external=True))|urlencode }}">Share on WhatsApp</a>
+         href="https://wa.me/?text={{ (a.title ~ ' - Gikondi Connect ' ~ url_for('announcements', _external=True))|urlencode }}">💬 Share on WhatsApp</a>
     </div>
   </div>
 {% else %}
-  <p class="note">No announcements yet.</p>
+  <div class="empty-state"><div class="big">📭</div><p>No announcements yet.</p></div>
 {% endfor %}
-<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+<a class="btn secondary" href="{{ url_for('events') }}">See upcoming events</a>
 {% endblock %}

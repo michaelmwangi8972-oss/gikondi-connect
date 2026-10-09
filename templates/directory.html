@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar %}
 {% block title %}Members | Gikondi Connect{% endblock %}
 {% block content %}
-<h1>Our community</h1>
+<h1>👥 Our community</h1>
 <p class="about">Find people by name, skill, county or what they do.</p>
 
 <form method="get" action="{{ url_for('directory') }}" class="form-page">
@@ -30,13 +31,17 @@
 <p class="note">{{ results.total }} member{{ '' if results.total == 1 else 's' }} found</p>
 
 {% for p in results.items %}
-  <a class="row-card person" href="{{ url_for('member_detail', member_id=p.id) }}">
-    <p class="who">{{ p.name }} <span class="tag">{{ member_types[p.member_type] }}</span></p>
-    <p class="meta">{{ p.county }} · {{ p.speciality }}</p>
-    {% if p.skills %}<p class="meta">Skills: {{ p.skills }}</p>{% endif %}
+  <a class="row-card person person-row" href="{{ url_for('member_detail', member_id=p.id) }}">
+    {{ avatar(p.name, p.id) }}
+    <div class="grow">
+      <p class="who">{{ p.name }}</p>
+      <p class="meta"><span class="tag">{{ member_types[p.member_type] }}</span> 📍 {{ p.county }}</p>
+      <p class="meta">💡 {{ p.speciality }}</p>
+      {% if p.skills %}<p class="meta">🛠️ {{ p.skills }}</p>{% endif %}
+    </div>
   </a>
 {% else %}
-  <p class="note">No one matches that search yet. Try fewer words or another county.</p>
+  <div class="empty-state"><div class="big">🔎</div><p>No one matches that search yet. Try fewer words or another county.</p></div>
 {% endfor %}
 
 {% if results.pages > 1 %}
@@ -46,6 +51,4 @@
     {% if results.has_next %}<a class="mini" href="{{ url_for('directory', q=q, county=county, type=mtype, page=results.next_num) }}">Next</a>{% else %}<span></span>{% endif %}
   </div>
 {% endif %}
-
-<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
 {% endblock %}

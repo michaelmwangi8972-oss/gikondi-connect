@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "_macros.html" import cat_icon %}
 {% block title %}Post an opportunity | Gikondi Connect{% endblock %}
 {% block content %}
-<h1>Post an opportunity</h1>
+<h1>➕ Post an opportunity</h1>
 <p class="about">Share a job, internship, scholarship or other chance with the community.</p>
 {% if errors %}
   <div class="error-box">
@@ -19,7 +20,7 @@
   <select id="category" name="category">
     <option value="">Choose a category</option>
     {% for key, label in categories.items() %}
-      <option value="{{ key }}" {% if form.get('category') == key %}selected{% endif %}>{{ label }}</option>
+      <option value="{{ key }}" {% if form.get('category') == key %}selected{% endif %}>{{ cat_icon(key) }} {{ label }}</option>
     {% endfor %}
   </select>
 

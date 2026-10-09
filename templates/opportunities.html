@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_macros.html" import cat_icon %}
 {% block title %}Opportunities | Gikondi Connect{% endblock %}
 {% block content %}
-<h1>Opportunities</h1>
+<h1>💼 Opportunities</h1>
 <p class="about">Jobs, internships, scholarships and more, shared by the community.</p>
-<a class="btn" href="{{ url_for('new_opportunity') }}">Post an opportunity</a>
-<div class="warn-box">Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
+<a class="btn" href="{{ url_for('new_opportunity') }}">➕ Post an opportunity</a>
+<div class="warn-box">⚠️ Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
 
 <form method="get" action="{{ url_for('opportunities') }}" class="form-page">
   <label for="q">Search</label>
@@ -13,7 +14,7 @@
   <select id="category" name="category">
     <option value="">All categories</option>
     {% for key, label in categories.items() %}
-      <option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ label }}</option>
+      <option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ cat_icon(key) }} {{ label }}</option>
     {% endfor %}
   </select>
   <button class="btn" type="submit">Search</button>
@@ -23,15 +24,15 @@
 
 {% for p in results.items %}
   <a class="row-card person" href="{{ url_for('opportunity_detail', item_id=p.id) }}">
-    <p class="who">{{ p.title }} <span class="tag">{{ categories[p.category] }}</span></p>
-    <p class="meta">{{ p.organisation }} · {{ p.location }}</p>
-    <p class="meta">{% if p.deadline %}Deadline {{ p.deadline.strftime('%d %b %Y') }}{% else %}No deadline{% endif %}</p>
+    <p class="who">{{ cat_icon(p.category) }} {{ p.title }}</p>
+    <p class="meta"><span class="tag cat-{{ p.category }}">{{ categories[p.category] }}</span> {{ p.organisation }} · 📍 {{ p.location }}</p>
+    <p class="meta">⏰ {% if p.deadline %}Deadline {{ p.deadline.strftime('%d %b %Y') }}{% else %}No deadline{% endif %}</p>
     {% if images.get(p.id) %}
       <img class="thumb" src="{{ url_for('uploaded_image', filename=images[p.id]|thumb) }}" alt="Poster for {{ p.title }}" loading="lazy">
     {% endif %}
   </a>
 {% else %}
-  <p class="note">Nothing matches yet. Try another search, or post one yourself.</p>
+  <div class="empty-state"><div class="big">🌱</div><p>Nothing matches yet. Try another search, or post one yourself.</p></div>
 {% endfor %}
 
 {% if results.pages > 1 %}
@@ -41,6 +42,4 @@
     {% if results.has_next %}<a class="mini" href="{{ url_for('opportunities', q=q, category=category, page=results.next_num) }}">Next</a>{% else %}<span></span>{% endif %}
   </div>
 {% endif %}
-
-<a class="btn secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
 {% endblock %}

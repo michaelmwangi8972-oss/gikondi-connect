@@ -1,0 +1,8 @@
+{% macro cat_icon(key) -%}
+{{ {'job': '💼', 'internship': '💻', 'attachment': '🛠️', 'scholarship': '🎓', 'fellowship': '🌍', 'competition': '🏆', 'training': '📚'}.get(key, '✨') }}
+{%- endmacro %}
+
+{% macro avatar(name, id, big=False) -%}
+{% set parts = name.split() -%}
+<span class="avatar c{{ id % 6 }}{% if big %} big{% endif %}" aria-hidden="true">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else ''))|upper }}</span>
+{%- endmacro %}

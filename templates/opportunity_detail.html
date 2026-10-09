@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import cat_icon %}
 {% block title %}{{ p.title }} | Gikondi Connect{% endblock %}
 {% block content %}
 {% if p.status == 'hidden' %}
@@ -6,35 +7,35 @@
 {% endif %}
 
 <div class="profile-head">
-  <h1>{{ p.title }}</h1>
-  <p class="about"><span class="tag">{{ categories[p.category] }}</span> &nbsp;{{ p.organisation }}</p>
+  <h1>{{ cat_icon(p.category) }} {{ p.title }}</h1>
+  <p class="about"><span class="tag cat-{{ p.category }}">{{ categories[p.category] }}</span> &nbsp;{{ p.organisation }}</p>
 </div>
 
 {% if image %}
   <img class="poster" src="{{ url_for('uploaded_image', filename=image) }}" alt="Poster for {{ p.title }}">
 {% endif %}
 
-<div class="detail"><small>Where</small><p>{{ p.location }}</p></div>
-<div class="detail"><small>Deadline</small>
+<div class="detail"><small>📍 Where</small><p>{{ p.location }}</p></div>
+<div class="detail"><small>⏰ Deadline</small>
   <p>{% if p.deadline %}{{ p.deadline.strftime('%d %B %Y') }}{% if expired %} (closed){% endif %}{% else %}No deadline given{% endif %}</p>
 </div>
-<div class="detail"><small>Details</small><p class="body-text">{{ p.description }}</p></div>
-<div class="detail"><small>How to apply</small>
+<div class="detail"><small>📝 Details</small><p class="body-text">{{ p.description }}</p></div>
+<div class="detail"><small>👉 How to apply</small>
   {% if p.apply_info|is_url %}
     <p><a href="{{ p.apply_info }}" target="_blank" rel="noopener noreferrer nofollow">{{ p.apply_info }}</a></p>
   {% else %}
     <p>{{ p.apply_info }}</p>
   {% endif %}
 </div>
-<div class="detail"><small>Posted by</small>
+<div class="detail"><small>🙋 Posted by</small>
   <p><a href="{{ url_for('member_detail', member_id=p.poster_id) }}">{{ p.poster_name }}</a> · {{ p.created_at|eat }}</p>
 </div>
 
-<div class="warn-box">Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
+<div class="warn-box">⚠️ Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
 
 {% if p.status == 'active' %}
   <a class="btn" target="_blank" rel="noopener noreferrer"
-     href="https://wa.me/?text={{ (p.title ~ ' - Gikondi Connect ' ~ url_for('opportunity_detail', item_id=p.id, _external=True))|urlencode }}">Share on WhatsApp</a>
+     href="https://wa.me/?text={{ (p.title ~ ' - Gikondi Connect ' ~ url_for('opportunity_detail', item_id=p.id, _external=True))|urlencode }}">💬 Share on WhatsApp</a>
 {% endif %}
 
 {% if p.status == 'active' and p.poster_id != g.member.id %}
