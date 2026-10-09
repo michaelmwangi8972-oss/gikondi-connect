@@ -38,6 +38,9 @@ EXPECTED = {
     # features/pwa.py
     "web_manifest", "service_worker", "offline", "favicon", "robots",
     "sitemap",
+    # features/calls.py
+    "calls_home", "calls_start", "calls_end", "calls_token",
+    "calls_participants", "calls_moderate",
 }
 
 problems = []
@@ -82,6 +85,7 @@ for needed in (
     "static/sw.js", "static/js/app.js", "static/js/theme.js",
     "static/icons/icon-192.png", "static/icons/icon-512.png",
     "static/icons/icon-maskable-512.png", "static/icons/apple-touch-icon.png",
+    "static/js/calls.js",
 ):
     if not os.path.exists(os.path.join(root, needed)):
         problems.append(f"Missing file: {needed}")
@@ -93,3 +97,4 @@ if problems:
     sys.exit(1)
 
 print(f"✅ All good: {len(rules)} routes, {len(existing)} templates, nothing missing.")
+

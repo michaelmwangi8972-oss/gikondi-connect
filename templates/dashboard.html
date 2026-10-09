@@ -16,6 +16,8 @@
   <a class="tile t-me" href="{{ url_for('profile') }}"><span class="ico">🙂</span><b>My profile</b><small>{{ member.completeness }}% complete</small></a>
 </div>
 
+<a class="btn secondary" href="{{ url_for('calls_home') }}">📞 Group call and chat</a>
+
 <div class="stat-grid three">
   <div class="stat"><span class="ico">🌱</span><b>{{ stats.members }}</b><span>Members</span></div>
   <div class="stat"><span class="ico">🎓</span><b>{{ stats.students }}</b><span>Students</span></div>
@@ -59,3 +61,4 @@
 {% endif %}
 <a class="btn secondary" href="{{ url_for('logout') }}">Sign out</a>
 {% endblock %}
+

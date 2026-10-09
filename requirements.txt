@@ -5,3 +5,6 @@ Authlib
 requests
 python-dotenv
 Pillow
+aiohttp
+livekit-api
+
