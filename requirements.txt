@@ -7,4 +7,3 @@ python-dotenv
 Pillow
 aiohttp
 livekit-api
-

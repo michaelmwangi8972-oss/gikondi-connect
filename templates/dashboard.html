@@ -21,7 +21,7 @@
 <div class="stat-grid three">
   <div class="stat"><span class="ico">🌱</span><b>{{ stats.members }}</b><span>Members</span></div>
   <div class="stat"><span class="ico">🎓</span><b>{{ stats.students }}</b><span>Students</span></div>
-  <div class="stat"><span class="ico">🧑‍💼</span><b>{{ stats.professionals }}</b><span>Professionals</span></div>
+  <div class="stat"><span class="ico">🧑💼</span><b>{{ stats.professionals }}</b><span>Professionals</span></div>
 </div>
 
 <div class="row-card">
@@ -57,8 +57,7 @@
 </div>
 
 {% if member.role in ['admin', 'super_admin'] %}
-  <a class="btn secondary" href="{{ url_for('admin_home') }}">🛡️ Admin area</a>
+  <a class="btn secondary" href="{{ url_for('admin_home') }}">🛡 Admin area</a>
 {% endif %}
 <a class="btn secondary" href="{{ url_for('logout') }}">Sign out</a>
 {% endblock %}
-

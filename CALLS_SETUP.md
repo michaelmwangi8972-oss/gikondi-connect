@@ -39,4 +39,3 @@ are not saved after the call.
 Use HTTPS for deployed calls. A browser requires a secure page to grant
 microphone access. LiveKit's current free allowance has usage and bandwidth
 limits; check its pricing and quota pages before larger or regular calls.
-

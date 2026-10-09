@@ -298,4 +298,3 @@ def register(ctx):
 
 # LiveKit's protocol represents the audio track kind with enum value zero.
 AUDIO_TRACK = 0
-

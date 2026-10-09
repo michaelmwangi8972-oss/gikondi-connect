@@ -230,4 +230,3 @@
     } catch (_) { showError("That message could not be sent."); }
   });
 })();
-
