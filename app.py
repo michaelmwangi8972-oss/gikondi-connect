@@ -1,6 +1,7 @@
 import os, re, hmac
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from types import SimpleNamespace
 from dotenv import load_dotenv
 from flask import (Flask, render_template, redirect, url_for, session,
                    request, flash, g, abort)
@@ -459,182 +460,30 @@ def logout():
     return redirect(url_for("home"))
 
 
-# ---------- Admin area ----------
+# ---------- Other parts of the site, each in its own file ----------
 
-@app.route("/admin")
-@admin_required
-def admin_home():
-    purge_old_deletions()
-    week_ago = utcnow() - timedelta(days=7)
-    active = Member.query.filter_by(status="active")
-    stats = {
-        "members": active.count(),
-        "new_week": Member.query.filter(Member.created_at >= week_ago,
-                                        Member.status != "deleted").count(),
-        "students": active.filter_by(member_type="student").count(),
-        "professionals": active.filter_by(member_type="professional").count(),
-    }
-    days = [today_key(i) for i in range(30)]
-    rows = DailyStat.query.filter(DailyStat.day.in_(days)).all()
-    week = set(days[:7])
-    visitor = {
-        "today_visits": sum(r.visits for r in rows if r.day == days[0]),
-        "today_logins": sum(r.logins for r in rows if r.day == days[0]),
-        "week_visits": sum(r.visits for r in rows if r.day in week),
-        "week_logins": sum(r.logins for r in rows if r.day in week),
-        "month_visits": sum(r.visits for r in rows),
-        "month_logins": sum(r.logins for r in rows),
-    }
-    return render_template("admin_home.html", stats=stats, visitor=visitor)
+ctx = SimpleNamespace(
+    app=app, db=db, Member=Member, Setting=Setting, AdminAction=AdminAction,
+    DailyStat=DailyStat, Announcement=Announcement, Event=Event,
+    admin_required=admin_required, super_required=super_required,
+    can_manage=can_manage, is_owner=is_owner, log_action=log_action,
+    utcnow=utcnow, today_key=today_key, read_form=read_form,
+    purge_old_deletions=purge_old_deletions,
+    parse_event_time=parse_event_time, get_join_code=get_join_code,
+    member_types=MEMBER_TYPES, announcement_lifetime=ANNOUNCEMENT_LIFETIME,
+)
+
+from admin import register_admin                        # members, settings, log
+from admin_content import register_admin_content        # announcements, events
+from directory import register_directory                # member directory
+from opportunities import register_opportunities        # opportunities
+
+register_admin(ctx)
+register_admin_content(ctx)
+register_directory(app, db, Member, login_required, COUNTIES, MEMBER_TYPES)
+register_opportunities(app, db, login_required, admin_required,
+                       log_action, utcnow, read_form)
 
 
-@app.route("/admin/members")
-@admin_required
-def admin_members():
-    members = Member.query.filter(Member.status != "deleted") \
-        .order_by(Member.created_at.desc()).all()
-    deleted = []
-    if g.member.role == "super_admin":
-        deleted = Member.query.filter_by(status="deleted") \
-            .order_by(Member.deleted_at.desc()).all()
-    return render_template("admin_members.html", members=members,
-                           deleted=deleted, member_types=MEMBER_TYPES,
-                           week_ago=utcnow() - timedelta(days=7),
-                           can_manage=can_manage, is_owner=is_owner)
-
-
-def get_target(member_id):
-    target = db.session.get(Member, member_id)
-    if target is None or not can_manage(g.member, target):
-        abort(404)
-    return target
-
-
-@app.route("/admin/members/<int:member_id>/suspend", methods=["POST"])
-@admin_required
-def suspend_member(member_id):
-    target = get_target(member_id)
-    if target.status == "active":
-        target.status = "suspended"
-        log_action("Suspended member", target.name)
-        db.session.commit()
-    return redirect(url_for("admin_members"))
-
-
-@app.route("/admin/members/<int:member_id>/restore", methods=["POST"])
-@admin_required
-def restore_member(member_id):
-    target = get_target(member_id)
-    if target.status == "suspended":
-        target.status = "active"
-        log_action("Restored suspended member", target.name)
-        db.session.commit()
-    return redirect(url_for("admin_members"))
-
-
-@app.route("/admin/members/<int:member_id>/delete", methods=["GET", "POST"])
-@admin_required
-def delete_member(member_id):
-    target = get_target(member_id)
-    if target.status == "deleted":
-        abort(404)
-    error = ""
-    if request.method == "POST":
-        typed = request.form.get("confirm_name", "").strip().lower()
-        if typed == target.name.strip().lower():
-            target.status = "deleted"
-            target.deleted_at = utcnow()
-            log_action("Deleted member", target.name)
-            db.session.commit()
-            flash(f"{target.name} was deleted. The Super Admin can restore "
-                  "them for 30 days.")
-            return redirect(url_for("admin_members"))
-        error = "That does not match the member's name."
-    return render_template("admin_delete.html", target=target, error=error)
-
-
-@app.route("/admin/members/<int:member_id>/undelete", methods=["POST"])
-@super_required
-def undelete_member(member_id):
-    target = db.session.get(Member, member_id)
-    if target is None or target.status != "deleted":
-        abort(404)
-    target.status = "active"
-    target.deleted_at = None
-    log_action("Restored deleted member", target.name)
-    db.session.commit()
-    flash(f"{target.name} was restored.")
-    return redirect(url_for("admin_members"))
-
-
-@app.route("/admin/members/<int:member_id>/role", methods=["POST"])
-@super_required
-def change_role(member_id):
-    target = get_target(member_id)
-    new_role = request.form.get("role")
-    if new_role not in ("member", "admin", "super_admin") \
-            or target.status != "active":
-        abort(400)
-    if new_role == "super_admin" and not is_owner(g.member):
-        abort(404)
-    if target.role != new_role:
-        labels = {"admin": "Made admin", "member": "Removed admin role",
-                  "super_admin": "Made backup Super Admin"}
-        target.role = new_role
-        log_action(labels[new_role], target.name)
-        db.session.commit()
-    return redirect(url_for("admin_members"))
-
-
-@app.route("/admin/announcements", methods=["GET", "POST"])
-@admin_required
-def admin_announcements():
-    error, form = "", {"title": "", "body": ""}
-    if request.method == "POST":
-        form = read_form(("title", "body"))
-        if not 3 <= len(form["title"]) <= 120:
-            error = "Give the announcement a title (3 to 120 characters)."
-        elif not 3 <= len(form["body"]) <= 2000:
-            error = "Write the message (up to 2000 characters)."
-        else:
-            db.session.add(Announcement(title=form["title"], body=form["body"],
-                                        author_name=g.member.name))
-            log_action("Posted announcement", form["title"])
-            db.session.commit()
-            flash("Announcement posted. Members will see it for 24 hours.")
-            return redirect(url_for("admin_announcements"))
-    items = Announcement.query.order_by(Announcement.created_at.desc()) \
-        .limit(50).all()
-    return render_template("admin_announcements.html", items=items,
-                           form=form, error=error,
-                           cutoff=utcnow() - ANNOUNCEMENT_LIFETIME)
-
-
-@app.route("/admin/announcements/<int:item_id>/delete", methods=["POST"])
-@admin_required
-def delete_announcement(item_id):
-    item = db.session.get(Announcement, item_id)
-    if item is None:
-        abort(404)
-    log_action("Deleted announcement", item.title)
-    db.session.delete(item)
-    db.session.commit()
-    return redirect(url_for("admin_announcements"))
-
-
-@app.route("/admin/events", methods=["GET", "POST"])
-@admin_required
-def admin_events():
-    error = ""
-    form = {"title": "", "description": "", "location": "", "starts_at": ""}
-    if request.method == "POST":
-        form = read_form(("title", "description", "location", "starts_at"))
-        starts = parse_event_time(form["starts_at"])
-        if not 3 <= len(form["title"]) <= 120:
-            error = "Give the event a title (3 to 120 characters)."
-        elif not 2 <= len(form["location"]) <= 150:
-            error = "Add where it takes place."
-        elif len(form["description"]) > 1000:
-            error = "Keep the description under 1000 characters."
-        elif starts is None:
-            error = "Choose the date and time."
+if __name__ == "__main__":
+    app.run(debug=True)
