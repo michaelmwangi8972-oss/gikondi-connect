@@ -4,7 +4,7 @@ from functools import wraps
 from types import SimpleNamespace
 from dotenv import load_dotenv
 from flask import (Flask, render_template, redirect, url_for, session,
-                   request, flash, g, abort)
+                   request, flash, g, abort, send_from_directory)
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
@@ -302,6 +302,14 @@ def validate_profile(form):
 
 
 # ---------- Public and member pages ----------
+
+@app.route("/service-worker.js")
+def service_worker():
+    response = app.send_static_file("service-worker.js")
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
 
 @app.route("/")
 def home():
