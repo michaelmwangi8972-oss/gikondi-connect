@@ -4,7 +4,7 @@ from functools import wraps
 from types import SimpleNamespace
 from dotenv import load_dotenv
 from flask import (Flask, render_template, redirect, url_for, session,
-                   request, flash, g, abort, send_from_directory)
+                   request, flash, g, abort)
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
