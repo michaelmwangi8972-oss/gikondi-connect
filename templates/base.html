@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Gikondi Connect{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="icon" href="{{ url_for('static', filename='images/gikondi-icon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/gikondi-icon.svg') }}">
+  <meta name="theme-color" content="#1f8a70">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body class="{% if g.member %}has-nav{% endif %}">
   <main class="landing">
@@ -25,5 +30,8 @@
       <a href="{{ url_for('profile') }}" class="{{ 'active' if ep in ('profile', 'edit_profile') }}"><span class="ico">🙂</span>Me</a>
     </nav>
   {% endif %}
+
+  <button id="pwa-install" class="pwa-install" type="button" hidden>Install Gikondi Connect</button>
+  <script defer src="{{ url_for('static', filename='js/pwa.js') }}"></script>
 </body>
 </html>
