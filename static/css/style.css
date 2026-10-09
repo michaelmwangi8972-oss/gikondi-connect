@@ -138,7 +138,7 @@ form.inline { display: inline; margin: 0; }
 .pwa-install {
   position: fixed;
   right: 16px;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 20;
   padding: 12px 16px;
   border: 0;
@@ -149,5 +149,6 @@ form.inline { display: inline; margin: 0; }
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(20, 99, 79, 0.28);
 }
+.has-nav .pwa-install { bottom: calc(88px + env(safe-area-inset-bottom)); }
 .pwa-install[hidden] { display: none; }
 .pwa-install:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
