@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Meeting minutes | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>📝 Meeting minutes</h1>
+<p class="about">Records of community meetings, posted by the secretary.</p>
+{% if can_post %}<a class="btn" href="{{ url_for('new_minutes') }}">➕ Post minutes</a>{% endif %}
+
+{% for m in items %}
+  <details class="row-card minute">
+    <summary>
+      <span class="who">{{ m.title }}</span>
+      <span class="meta">📅 {{ m.meeting_date.strftime('%d %B %Y') }}</span>
+    </summary>
+    <p class="body-text">{{ m.body }}</p>
+    <p class="meta">Posted by {{ m.author_name }} · {{ m.created_at|eat }}</p>
+    {% if can_post %}
+      <form class="inline" method="post" action="{{ url_for('delete_minutes', item_id=m.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini danger" type="submit">Delete</button>
+      </form>
+    {% endif %}
+  </details>
+{% else %}
+  <div class="empty-state"><div class="big">📄</div><p>No minutes have been posted yet.</p></div>
+{% endfor %}
+
+<a class="btn secondary" href="{{ url_for('events') }}">Back to events</a>
+{% endblock %}

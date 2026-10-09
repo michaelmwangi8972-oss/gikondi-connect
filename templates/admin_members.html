@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Members</h1>
 <p class="about">{{ members|length }} members. Newest first.</p>
+{% set secs = secretary_ids() %}
 
 {% for m in members %}
   {% set manage = can_manage(g.member, m) %}
@@ -10,6 +11,7 @@
     <p class="who">{{ m.name }}
       {% if m.created_at >= week_ago %}<span class="badge new">New</span>{% endif %}
       {% if m.role == 'super_admin' %}<span class="badge role">Super Admin</span>{% elif m.role == 'admin' %}<span class="badge role">Admin</span>{% endif %}
+      {% if m.id in secs %}<span class="badge role">Secretary</span>{% endif %}
       {% if m.status == 'suspended' %}<span class="badge warn">Suspended</span>{% endif %}
     </p>
     <p class="meta">{{ member_types[m.member_type] }} · {{ m.county }}</p>
@@ -58,6 +60,17 @@
             <button class="mini" type="submit">Remove Super Admin role</button>
           </form>
         {% endif %}
+
+        <form class="inline" method="post" action="{{ url_for('set_secretary', member_id=m.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if m.id in secs %}
+            <input type="hidden" name="action" value="remove">
+            <button class="mini" type="submit">Remove secretary</button>
+          {% else %}
+            <input type="hidden" name="action" value="give">
+            <button class="mini" type="submit">Make secretary</button>
+          {% endif %}
+        </form>
       {% endif %}
     </div>
     {% endif %}

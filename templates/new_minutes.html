@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Post minutes | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>➕ Post minutes</h1>
+  <p class="about">Only the secretary and the Super Admin can post minutes. All members can read them.</p>
+  {% if errors %}
+    <div class="error-box">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>
+  {% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="title">Title</label>
+    <input id="title" name="title" maxlength="150" placeholder="General meeting, October" value="{{ form.get('title', '') }}">
+
+    <label for="meeting_date">Date of the meeting</label>
+    <input id="meeting_date" name="meeting_date" type="date" value="{{ form.get('meeting_date', '') }}">
+
+    <label for="body">Minutes</label>
+    <textarea id="body" name="body" class="tall" maxlength="10000" placeholder="Present, agenda, what was decided, who will do what, next meeting...">{{ form.get('body', '') }}</textarea>
+
+    <button class="btn" type="submit">Post minutes</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('minutes') }}">Cancel</a>
+</div>
+{% endblock %}

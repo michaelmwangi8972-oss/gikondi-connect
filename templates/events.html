@@ -17,5 +17,6 @@
 {% else %}
   <div class="empty-state"><div class="big">🗓️</div><p>No events scheduled yet.</p></div>
 {% endfor %}
+<a class="btn secondary" href="{{ url_for('minutes') }}">📝 Meeting minutes</a>
 <a class="btn secondary" href="{{ url_for('announcements') }}">Read announcements</a>
 {% endblock %}

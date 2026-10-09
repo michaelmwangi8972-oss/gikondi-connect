@@ -1,7 +1,15 @@
-"""Audio calls and live in-call chat for Gikondi Connect."""
+"""Audio calls and live in-call chat for Gikondi Connect.
+
+Free-hosting note: PythonAnywhere free accounts can only reach allowlisted
+websites, and LiveKit's servers are not on that list. So this file never
+*needs* to call LiveKit. It signs tickets (tokens) that let phones join, and
+the phones then connect straight to LiveKit, which creates the room when the
+first person joins. The admin controls that do need LiveKit's server API
+(end for everyone, list people, mute) are attempted, and if the host blocks
+them the call carries on and the admin is told plainly.
+"""
 
 import asyncio
-import json
 import os
 import re
 from datetime import timedelta
@@ -15,6 +23,16 @@ from livekit import api
 
 MAX_PARTICIPANTS = 50
 ROOM_PREFIX = "gikondi-call-"
+# LiveKit's protocol represents the audio track kind with enum value zero.
+AUDIO_TRACK = 0
+BLOCKED_MESSAGE = (
+    "This hosting plan stops the server from reaching LiveKit, so this "
+    "control is not available yet."
+)
+
+
+class HostingBlocked(Exception):
+    """The hosting plan does not allow this server to reach LiveKit."""
 
 
 def register(ctx):
@@ -51,6 +69,9 @@ def register(ctx):
     def configured():
         return all(config())
 
+    def is_admin(member):
+        return member.role in ("admin", "super_admin")
+
     def current_call():
         return CallSession.query.filter_by(ended_at=None).order_by(
             CallSession.started_at.desc()).first()
@@ -64,26 +85,33 @@ def register(ctx):
             return None
         return db.session.get(Member, int(match.group(1)))
 
-    def member_can_be_moderated(target):
-        return target is not None and ctx.can_manage(g.member, target)
-
     async def with_livekit(callback):
+        """Run something against LiveKit's server API (may be blocked)."""
         url, key, secret = config()
         if not all((url, key, secret)):
             raise RuntimeError("Group calls are not configured yet.")
-        # PythonAnywhere free accounts route allowed HTTPS traffic through
-        # their proxy. trust_env lets aiohttp use that proxy configuration.
-        async with aiohttp.ClientSession(trust_env=True) as session:
-            async with api.LiveKitAPI(url, key, secret,
-                                      session=session) as lk:
-                return await callback(lk)
+        timeout = aiohttp.ClientTimeout(total=8)
+        try:
+            # trust_env lets aiohttp use the host's proxy settings.
+            async with aiohttp.ClientSession(trust_env=True,
+                                             timeout=timeout) as session:
+                async with api.LiveKitAPI(url, key, secret,
+                                          session=session) as lk:
+                    return await callback(lk)
+        except aiohttp.ClientHttpProxyError as error:
+            if error.status == 403:
+                raise HostingBlocked() from error
+            raise
 
     @app.after_request
     def call_security_policy(response):
-        # Keep the existing security policy and allow only the LiveKit SDK CDN
-        # plus the configured LiveKit signaling host.
+        # Only the call pages may load the LiveKit browser library and talk
+        # to the LiveKit host. Every other page keeps the strict site policy.
+        if not request.path.startswith("/calls"):
+            return response
         directives = {}
-        for directive in response.headers.get("Content-Security-Policy", "").split(";"):
+        for directive in response.headers.get(
+                "Content-Security-Policy", "").split(";"):
             parts = directive.strip().split()
             if parts:
                 directives[parts[0]] = parts[1:]
@@ -115,34 +143,30 @@ def register(ctx):
         banned = bool(active_call and CallBan.query.filter_by(
             call_id=active_call.id, member_id=g.member.id).first())
         return render_template("calls.html", call=active_call,
-                               is_admin=g.member.role in ("admin", "super_admin"),
+                               is_admin=is_admin(g.member),
                                is_configured=configured(), banned=banned)
+
+    @app.route("/calls/status")
+    @ctx.login_required
+    def calls_status():
+        call = current_call()
+        return jsonify(active=call is not None)
 
     @app.route("/calls/start", methods=["POST"])
     @ctx.admin_required
     def calls_start():
         if not configured():
-            return jsonify(error="Add the LiveKit connection settings before starting a call."), 503
-        existing = current_call()
-        if existing:
+            return jsonify(error="Add the LiveKit connection settings "
+                                 "before starting a call."), 503
+        if current_call():
             return jsonify(error="A group call is already active.",
                            url="/calls"), 409
-
-        room_name = ROOM_PREFIX + uuid4().hex[:18]
-
-        async def create(lk):
-            await lk.room.create_room(api.CreateRoomRequest(
-                name=room_name, empty_timeout=600,
-                max_participants=MAX_PARTICIPANTS))
-
-        try:
-            asyncio.run(with_livekit(create))
-        except Exception:
-            app.logger.exception("Unable to create LiveKit call room")
-            return jsonify(error="The call could not be started. Check the LiveKit settings."), 502
-
-        call = CallSession(room_name=room_name, started_by_id=g.member.id)
+        # No call to LiveKit here: the room is created automatically when
+        # the first person joins with a ticket.
+        call = CallSession(room_name=ROOM_PREFIX + uuid4().hex[:18],
+                           started_by_id=g.member.id)
         db.session.add(call)
+        ctx.log_action("Started group call")
         db.session.commit()
         return jsonify(ok=True, url="/calls"), 201
 
@@ -160,14 +184,21 @@ def register(ctx):
                 await lk.room.delete_room(
                     api.DeleteRoomRequest(room=call.room_name))
 
+        notice = ""
         try:
             asyncio.run(with_livekit(delete))
+        except HostingBlocked:
+            notice = ("The call is closed. This hosting plan cannot "
+                      "disconnect people who are already in it, so they "
+                      "stay connected until they leave.")
         except Exception:
             app.logger.exception("Unable to end LiveKit call")
-            return jsonify(error="The call could not be ended. Please try again."), 502
+            notice = ("The call is closed, but we could not confirm that "
+                      "everyone was disconnected.")
         call.ended_at = ctx.utcnow()
+        ctx.log_action("Ended group call")
         db.session.commit()
-        return jsonify(ok=True, url="/calls")
+        return jsonify(ok=True, url="/calls", notice=notice)
 
     @app.route("/calls/token", methods=["POST"])
     @ctx.login_required
@@ -181,8 +212,9 @@ def register(ctx):
         if not configured():
             return jsonify(error="Group calls are not configured yet."), 503
 
+        url, key, secret = config()
         try:
-            token = (api.AccessToken(config()[1], config()[2])
+            token = (api.AccessToken(key, secret)
                      .with_identity(room_identity(g.member.id))
                      .with_name(g.member.name)
                      .with_ttl(timedelta(minutes=30))
@@ -198,10 +230,9 @@ def register(ctx):
         except Exception:
             app.logger.exception("Unable to create LiveKit access token")
             return jsonify(error="Could not prepare your call connection."), 502
-        return jsonify(url=config()[0], token=token,
+        return jsonify(url=url, token=token,
                        identity=room_identity(g.member.id),
-                       name=g.member.name,
-                       isAdmin=g.member.role in ("admin", "super_admin"))
+                       name=g.member.name, isAdmin=is_admin(g.member))
 
     @app.route("/calls/participants")
     @ctx.admin_required
@@ -217,6 +248,9 @@ def register(ctx):
 
         try:
             participants = asyncio.run(with_livekit(list_people))
+        except HostingBlocked:
+            return jsonify(participants=[], limited=True,
+                           notice=BLOCKED_MESSAGE), 200
         except Exception:
             app.logger.exception("Unable to list LiveKit call participants")
             return jsonify(error="Could not refresh call participants."), 502
@@ -227,8 +261,8 @@ def register(ctx):
                 "identity": participant.identity,
                 "isMuted": all(t.muted for t in participant.tracks
                                if t.type == AUDIO_TRACK),
-                "canModerate": ctx.can_manage(g.member, target)
-                if target else False,
+                "canModerate": bool(target and
+                                    ctx.can_manage(g.member, target)),
             })
         return jsonify(participants=result)
 
@@ -241,6 +275,25 @@ def register(ctx):
         data = request.get_json(silent=True) or {}
         action = data.get("action")
         identity = data.get("identity", "")
+        if action not in ("mute", "mute_all", "remove"):
+            return jsonify(error="Unknown moderation action."), 400
+
+        target = None
+        if action != "mute_all":
+            target = member_for_identity(identity)
+            if target is None or target.id == g.member.id:
+                return jsonify(
+                    error="Choose another participant in the call."), 400
+            if not ctx.can_manage(g.member, target):
+                return jsonify(error="You cannot moderate that member."), 403
+
+        if action == "remove":
+            # This part needs no LiveKit connection: they cannot rejoin.
+            if not CallBan.query.filter_by(call_id=call.id,
+                                           member_id=target.id).first():
+                db.session.add(CallBan(call_id=call.id, member_id=target.id))
+            ctx.log_action("Removed member from call", target.name)
+            db.session.commit()
 
         async def moderate(lk):
             participants = (await lk.room.list_participants(
@@ -255,15 +308,10 @@ def register(ctx):
                                     identity=participant.identity,
                                     track_sid=track.sid, muted=True))
                 return
-            target = member_for_identity(identity)
-            if target is None or target.id == g.member.id:
-                raise ValueError("Choose another participant in the call.")
-            if not member_can_be_moderated(target):
-                raise PermissionError("You cannot moderate that member.")
             participant = next((p for p in participants
                                 if p.identity == identity), None)
             if participant is None:
-                raise LookupError("That person is no longer in the call.")
+                return  # they have already left
             if action == "mute":
                 for track in participant.tracks:
                     if track.type == AUDIO_TRACK and not track.muted:
@@ -271,30 +319,22 @@ def register(ctx):
                             api.MuteRoomTrackRequest(
                                 room=call.room_name, identity=identity,
                                 track_sid=track.sid, muted=True))
-            elif action == "remove":
+            else:
                 await lk.room.remove_participant(api.RoomParticipantIdentity(
                     room=call.room_name, identity=identity))
-                if not CallBan.query.filter_by(call_id=call.id,
-                                               member_id=target.id).first():
-                    db.session.add(CallBan(call_id=call.id,
-                                           member_id=target.id))
-                    db.session.commit()
-            else:
-                raise ValueError("Unknown moderation action.")
 
         try:
             asyncio.run(with_livekit(moderate))
-        except ValueError as error:
-            return jsonify(error=str(error)), 400
-        except PermissionError as error:
-            return jsonify(error=str(error)), 403
-        except LookupError as error:
-            return jsonify(error=str(error)), 404
+        except HostingBlocked:
+            if action == "remove":
+                return jsonify(
+                    ok=True,
+                    notice="They cannot rejoin this call. This hosting plan "
+                           "cannot disconnect them right now, so they stay "
+                           "connected until they leave.")
+            return jsonify(error=BLOCKED_MESSAGE), 501
         except Exception:
             app.logger.exception("Unable to moderate LiveKit call")
-            return jsonify(error="That call action could not be completed."), 502
+            return jsonify(
+                error="That call action could not be completed."), 502
         return jsonify(ok=True)
-
-
-# LiveKit's protocol represents the audio track kind with enum value zero.
-AUDIO_TRACK = 0

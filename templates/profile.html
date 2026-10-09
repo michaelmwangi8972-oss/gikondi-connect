@@ -5,8 +5,23 @@
 <div class="profile-head">
   {{ avatar(member.name, member.id, True) }}
   <h1>{{ member.name }}</h1>
-  <p class="about"><span class="tag">{{ member_types[member.member_type] }}</span> &nbsp;📍 {{ member.county }}</p>
+  <p class="about"><span class="tag">{{ member_types[member.member_type] }}</span> &nbsp;📍 {{ member.county }}
+    {% if member.id in secretary_ids() %}<span class="badge role">📝 Secretary</span>{% endif %}
+  </p>
 </div>
+
+<form method="post" action="{{ url_for('upload_photo') }}" enctype="multipart/form-data" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="photo">📷 Profile photo <span class="hint">(JPG, PNG or WebP, up to 5 MB)</span></label>
+  <input id="photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp" data-max-mb="5">
+  <button class="btn" type="submit">Save photo</button>
+</form>
+{% if avatar_file(member.id) %}
+  <form method="post" action="{{ url_for('remove_photo') }}" class="form-page">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="actions"><button class="mini danger" type="submit">Remove photo</button></div>
+  </form>
+{% endif %}
 
 <div class="progress">
   ✨ Profile {{ member.completeness }}% complete
@@ -26,5 +41,9 @@
 </div>
 
 <a class="btn" href="{{ url_for('edit_profile') }}">Edit profile</a>
+<a class="btn secondary" href="{{ url_for('minutes') }}">📝 Meeting minutes</a>
+{% if can_post_minutes(member) %}
+  <a class="btn secondary" href="{{ url_for('new_minutes') }}">➕ Post minutes</a>
+{% endif %}
 <a class="btn secondary" href="{{ url_for('logout') }}">Sign out</a>
 {% endblock %}

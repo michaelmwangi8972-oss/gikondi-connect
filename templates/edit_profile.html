@@ -1,61 +1,52 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Edit profile | Gikondi Connect</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-  <main class="landing">
-    <section class="intro form-page">
-      <h1>Edit profile</h1>
-      {% if errors %}
-        <div class="error-box">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>
-      {% endif %}
-      <form method="post" novalidate>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% extends "base.html" %}
+{% block title %}Edit profile | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Edit profile</h1>
+  {% if errors %}
+    <div class="error-box">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>
+  {% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <label for="name">Full name</label>
-        <input id="name" name="name" maxlength="100" value="{{ form.get('name', '') }}">
+    <label for="name">Full name</label>
+    <input id="name" name="name" maxlength="100" value="{{ form.get('name', '') }}">
 
-        <label for="phone">Phone number <span class="hint">(visible to other members)</span></label>
-        <input id="phone" name="phone" inputmode="tel" value="{{ form.get('phone', '') }}">
+    <label for="phone">Phone number <span class="hint">(visible to other members)</span></label>
+    <input id="phone" name="phone" inputmode="tel" value="{{ form.get('phone', '') }}">
 
-        <label for="county">Where do you live now</label>
-        <select id="county" name="county">
-          <option value="">Select your county</option>
-          {% for c in counties %}
-            <option value="{{ c }}" {% if form.get('county') == c %}selected{% endif %}>{{ c }}</option>
-          {% endfor %}
-        </select>
+    <label for="county">Where do you live now</label>
+    <select id="county" name="county">
+      <option value="">Select your county</option>
+      {% for c in counties %}
+        <option value="{{ c }}" {% if form.get('county') == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
 
-        <label>I am a</label>
-        <div class="choices">
-          {% for key, label in member_types.items() %}
-            <label class="choice">
-              <input type="radio" name="member_type" value="{{ key }}" {% if form.get('member_type') == key %}checked{% endif %}>
-              {{ label }}
-            </label>
-          {% endfor %}
-        </div>
+    <label>I am a</label>
+    <div class="choices">
+      {% for key, label in member_types.items() %}
+        <label class="choice">
+          <input type="radio" name="member_type" value="{{ key }}" {% if form.get('member_type') == key %}checked{% endif %}>
+          {{ label }}
+        </label>
+      {% endfor %}
+    </div>
 
-        <label for="speciality">What you do or specialise in</label>
-        <input id="speciality" name="speciality" maxlength="150" value="{{ form.get('speciality', '') }}">
+    <label for="speciality">What you do or specialise in</label>
+    <input id="speciality" name="speciality" maxlength="150" value="{{ form.get('speciality', '') }}">
 
-        <label for="skills">Skills <span class="hint">(optional)</span></label>
-        <input id="skills" name="skills" maxlength="200" placeholder="Python, data analysis" value="{{ form.get('skills', '') }}">
+    <label for="skills">Skills <span class="hint">(optional)</span></label>
+    <input id="skills" name="skills" maxlength="200" placeholder="Python, data analysis" value="{{ form.get('skills', '') }}">
 
-        <label for="interests">Career interests <span class="hint">(optional)</span></label>
-        <input id="interests" name="interests" maxlength="200" placeholder="AI, data science" value="{{ form.get('interests', '') }}">
+    <label for="interests">Career interests <span class="hint">(optional)</span></label>
+    <input id="interests" name="interests" maxlength="200" placeholder="AI, data science" value="{{ form.get('interests', '') }}">
 
-        <label for="bio">About me <span class="hint">(optional)</span></label>
-        <textarea id="bio" name="bio" maxlength="500">{{ form.get('bio', '') }}</textarea>
+    <label for="bio">About me <span class="hint">(optional)</span></label>
+    <textarea id="bio" name="bio" maxlength="500">{{ form.get('bio', '') }}</textarea>
 
-        <button class="btn" type="submit">Save changes</button>
-      </form>
-      <a class="btn secondary" href="{{ url_for('profile') }}">Cancel</a>
-    </section>
-  </main>
-</body>
-</html>
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('profile') }}">Cancel</a>
+</div>
+{% endblock %}
