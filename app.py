@@ -303,6 +303,14 @@ def validate_profile(form):
 
 # ---------- Public and member pages ----------
 
+@app.route("/service-worker.js")
+def service_worker():
+    response = app.send_static_file("service-worker.js")
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.route("/")
 def home():
     bump("visits")
