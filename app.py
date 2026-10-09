@@ -8,6 +8,7 @@ from flask import (Flask, render_template, redirect, url_for, session,
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from authlib.integrations.flask_client import OAuth
+from authlib.integrations.base_client.errors import MismatchingStateError
 
 load_dotenv()
 PRODUCTION = os.environ.get("PRODUCTION") == "1"
@@ -336,7 +337,16 @@ def login():
 
 @app.route("/auth/callback")
 def auth_callback():
-    token = oauth.google.authorize_access_token()
+    try:
+        token = oauth.google.authorize_access_token()
+    except MismatchingStateError:
+        # Browsers can replay a callback after the first request consumed its state.
+        if session.get("member_id"):
+            return redirect(url_for("dashboard"))
+        if session.get("pending"):
+            return redirect(url_for("register"))
+        flash("Sign-in expired. Please try again.")
+        return redirect(url_for("home"))
     info = token["userinfo"]
     verified = bool(info.get("email_verified"))
     member = Member.query.filter_by(google_id=info["sub"]).first()
