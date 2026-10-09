@@ -13,7 +13,7 @@ os.chdir(root)
 sys.path.insert(0, root)
 
 try:
-    from app import app
+    from entry import application as app
 except Exception as error:
     print("❌ The site could not start:", type(error).__name__, error)
     sys.exit(1)
@@ -35,6 +35,9 @@ EXPECTED = {
     "uploaded_image", "opportunities", "new_opportunity",
     "opportunity_detail", "report_opportunity", "delete_opportunity",
     "admin_reports", "keep_opportunity",
+    # features/pwa.py
+    "web_manifest", "service_worker", "offline", "favicon", "robots",
+    "sitemap",
 }
 
 problems = []
@@ -47,14 +50,14 @@ for name in sorted(EXPECTED - endpoints):
 templates_dir = os.path.join(root, "templates")
 existing = set(os.listdir(templates_dir))
 
-# Every template that the Python files ask for must exist.
-for path in glob.glob(os.path.join(root, "*.py")):
+python_files = glob.glob(os.path.join(root, "*.py")) + \
+    glob.glob(os.path.join(root, "features", "*.py"))
+for path in python_files:
     text = open(path, encoding="utf-8").read()
     for name in re.findall(r'render_template\(\s*"([^"]+)"', text):
         if name not in existing:
             problems.append(f"{os.path.basename(path)} needs missing template {name}")
 
-# Every template must compile, and only link to routes and templates that exist.
 for name in sorted(existing):
     text = open(os.path.join(templates_dir, name), encoding="utf-8").read()
     try:
@@ -68,14 +71,18 @@ for name in sorted(existing):
         if endpoint not in endpoints:
             problems.append(f"{name} links to missing route {endpoint}")
 
-# The dashboard needs this helper, which opportunities.py provides.
 with app.test_request_context("/"):
     context = {}
     app.update_template_context(context)
     if "latest_opportunities" not in context:
         problems.append("latest_opportunities is not loaded (opportunities.py is not being registered)")
 
-for needed in ("static/css/style.css", "static/images/hometown.jpg", "requirements.txt"):
+for needed in (
+    "static/css/style.css", "static/images/hometown.jpg", "requirements.txt",
+    "static/sw.js", "static/js/app.js", "static/js/theme.js",
+    "static/icons/icon-192.png", "static/icons/icon-512.png",
+    "static/icons/icon-maskable-512.png", "static/icons/apple-touch-icon.png",
+):
     if not os.path.exists(os.path.join(root, needed)):
         problems.append(f"Missing file: {needed}")
 

@@ -1,33 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gikondi Connect</title>
-  <meta name="description" content="Gikondi Connect is the private home of the Gikondi community: opportunities, members and events.">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-  <link rel="icon" href="{{ url_for('static', filename='images/gikondi-icon.svg') }}" type="image/svg+xml">
-  <meta name="theme-color" content="#1f8a70">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-</head>
-<body>
-  <main class="landing">
-    <div class="hero">
-      <div class="hero-text">
-        <h1>Gikondi Connect</h1>
-        <p>Connect. Learn. Grow.</p>
-      </div>
-    </div>
-    <section class="intro">
-      <p class="about">A private home for the Gikondi community to find opportunities, meet one another and grow together. 🌱</p>
-      {% for message in get_flashed_messages() %}<p class="error-box">{{ message }}</p>{% endfor %}
-      <a class="btn" href="{{ url_for('login') }}">Sign in with Google</a>
-      <p class="note">New here? You'll need the join code from the community WhatsApp group.</p>
-      <p class="note"><a href="{{ url_for('privacy') }}">Privacy</a></p>
-    </section>
-  </main>
-  <button id="pwa-install" class="pwa-install" type="button" hidden>Install Gikondi Connect</button>
-  <script defer src="{{ url_for('static', filename='js/pwa.js') }}"></script>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Gikondi Connect | Connect. Learn. Grow.{% endblock %}
+{% block head %}
+  <meta name="description" content="Gikondi Connect is the private home of the Gikondi community: opportunities, members, events and news. Connect. Learn. Grow.">
+  <link rel="canonical" href="{{ url_for('home', _external=True) }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gikondi Connect">
+  <meta property="og:title" content="Gikondi Connect | Connect. Learn. Grow.">
+  <meta property="og:description" content="The private home of the Gikondi community: opportunities, members, events and news.">
+  <meta property="og:url" content="{{ url_for('home', _external=True) }}">
+  <meta property="og:image" content="{{ url_for('static', filename='images/hometown.jpg', _external=True) }}">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block main %}
+<div class="hero tall">
+  <div class="hero-text">
+    <span class="pill">🌱 The Gikondi community</span>
+    <h1>Gikondi Connect</h1>
+    <p>Connect. Learn. Grow.</p>
+  </div>
+</div>
+
+<section class="intro">
+  {% for message in get_flashed_messages() %}<p class="error-box">{{ message }}</p>{% endfor %}
+  <p class="lead">One friendly place for Gikondi's young people and professionals to find opportunities, meet one another and grow together.</p>
+  <a class="btn" href="{{ url_for('login') }}">Sign in with Google</a>
+  <p class="note">New here? You'll need the join code from the community WhatsApp group.</p>
+
+  <h2 class="center">What you'll find inside</h2>
+  <div class="feature-grid">
+    <div class="feature"><span class="ico">💼</span><b>Opportunities</b><span class="t">Jobs, internships, scholarships and more, shared by members.</span></div>
+    <div class="feature"><span class="ico">👥</span><b>Members</b><span class="t">Find people by skill, county or what they do.</span></div>
+    <div class="feature"><span class="ico">📅</span><b>Events and news</b><span class="t">Meetings and announcements, all in one place.</span></div>
+    <div class="feature"><span class="ico">🙂</span><b>Your profile</b><span class="t">Show what you do and what you want to learn.</span></div>
+  </div>
+
+  <h2 class="center">How to join</h2>
+  <ol class="steps">
+    <li>Get the join code from the community WhatsApp group.</li>
+    <li>Tap "Sign in with Google". There is no password to create.</li>
+    <li>Fill in a short form, and you're in.</li>
+  </ol>
+
+  <div class="install-card">
+    📲 <b>Works like an app.</b> After you join, add Gikondi Connect to your home screen and open it with one tap.
+  </div>
+
+  <a class="btn" href="{{ url_for('login') }}">Join the community</a>
+  <p class="note"><a href="{{ url_for('privacy') }}">Privacy</a> · Made with ❤️ by and for Gikondi</p>
+</section>
+{% endblock %}

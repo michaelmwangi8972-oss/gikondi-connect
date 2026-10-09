@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Offline | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <div class="big">📡</div>
+  <h1>You're offline</h1>
+  <p>Check your internet connection, then try again.</p>
+</div>
+<a class="btn" href="{{ url_for('home') }}">Try again</a>
+{% endblock %}

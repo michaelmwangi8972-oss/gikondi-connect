@@ -1,23 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Gikondi Connect{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-  <link rel="icon" href="{{ url_for('static', filename='images/gikondi-icon.svg') }}" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/gikondi-icon.svg') }}">
   <meta name="theme-color" content="#1f8a70">
+  <title>{% block title %}Gikondi Connect{% endblock %}</title>
+  {% block head %}{% endblock %}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gikondi">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="{% if g.member %}has-nav{% endif %}">
+<body class="{% if g.member %}has-nav{% endif %}" {% if g.member %}data-member="1"{% endif %}>
   <main class="landing">
-    {% block hero %}{% endblock %}
-    <section class="intro admin-page">
-      {% for message in get_flashed_messages() %}<p class="flash">{{ message }}</p>{% endfor %}
-      {% block content %}{% endblock %}
-    </section>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">🌙</button>
+    {% block main %}
+      {% block hero %}{% endblock %}
+      <section class="intro admin-page">
+        {% for message in get_flashed_messages() %}<p class="flash">{{ message }}</p>{% endfor %}
+        {% block content %}{% endblock %}
+      </section>
+    {% endblock %}
   </main>
 
   {% if g.member %}
@@ -30,8 +37,5 @@
       <a href="{{ url_for('profile') }}" class="{{ 'active' if ep in ('profile', 'edit_profile') }}"><span class="ico">🙂</span>Me</a>
     </nav>
   {% endif %}
-
-  <button id="pwa-install" class="pwa-install" type="button" hidden>Install Gikondi Connect</button>
-  <script defer src="{{ url_for('static', filename='js/pwa.js') }}"></script>
 </body>
 </html>
