@@ -2,7 +2,7 @@
 {% block title %}Announcements | Gikondi Connect{% endblock %}
 {% block content %}
 <h1>📢 Announcements</h1>
-<p class="about">News from the community admins.</p>
+<p class="about">News from the community admins. Each one stays for 24 hours.</p>
 {% for a in items %}
   <div class="row-card">
     <p class="who">{{ a.title }}</p>
@@ -14,7 +14,7 @@
     </div>
   </div>
 {% else %}
-  <div class="empty-state"><div class="big">📭</div><p>No announcements yet.</p></div>
+  <div class="empty-state"><div class="big">📭</div><p>No announcements right now. New ones stay up for 24 hours.</p></div>
 {% endfor %}
 <a class="btn secondary" href="{{ url_for('events') }}">See upcoming events</a>
 {% endblock %}

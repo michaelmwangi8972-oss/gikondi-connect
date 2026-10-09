@@ -38,6 +38,7 @@ CSRFProtect(app)
 JOIN_CODE = os.environ["JOIN_CODE"].strip().lower()
 SUPER_ADMIN_EMAIL = os.environ["SUPER_ADMIN_EMAIL"].strip().lower()
 MAX_JOIN_FAILURES = 5
+ANNOUNCEMENT_LIFETIME = timedelta(hours=24)
 EAT = timezone(timedelta(hours=3))
 MEMBER_TYPES = {"student": "Student", "professional": "Working professional"}
 REQUIRED_KEYS = ("name", "phone", "county", "member_type", "speciality")
@@ -213,12 +214,20 @@ def log_action(action, target=""):
 
 
 def purge_old_deletions():
+    """Housekeeping: runs whenever an admin opens the admin home page."""
     cutoff = utcnow() - timedelta(days=30)
     Member.query.filter(Member.status == "deleted",
                         Member.deleted_at < cutoff).delete()
+    Announcement.query.filter(Announcement.created_at < cutoff).delete()
     JoinFailure.query.filter(
         JoinFailure.created_at < utcnow() - timedelta(days=1)).delete()
     db.session.commit()
+
+
+def live_announcements():
+    """Announcements members can see: posted in the last 24 hours."""
+    return Announcement.query.filter(
+        Announcement.created_at >= utcnow() - ANNOUNCEMENT_LIFETIME)
 
 
 def upcoming_events(limit=None):
@@ -395,7 +404,8 @@ def dashboard():
         "students": active.filter_by(member_type="student").count(),
         "professionals": active.filter_by(member_type="professional").count(),
     }
-    latest = Announcement.query.order_by(Announcement.created_at.desc()).first()
+    latest = live_announcements().order_by(
+        Announcement.created_at.desc()).first()
     return render_template("dashboard.html", member=g.member,
                            member_types=MEMBER_TYPES, stats=stats,
                            latest=latest, next_events=upcoming_events(3))
@@ -404,8 +414,8 @@ def dashboard():
 @app.route("/announcements")
 @login_required
 def announcements():
-    items = Announcement.query.order_by(Announcement.created_at.desc()) \
-        .limit(30).all()
+    items = live_announcements().order_by(
+        Announcement.created_at.desc()).limit(30).all()
     return render_template("announcements.html", items=items)
 
 
@@ -591,12 +601,13 @@ def admin_announcements():
                                         author_name=g.member.name))
             log_action("Posted announcement", form["title"])
             db.session.commit()
-            flash("Announcement posted.")
+            flash("Announcement posted. Members will see it for 24 hours.")
             return redirect(url_for("admin_announcements"))
     items = Announcement.query.order_by(Announcement.created_at.desc()) \
         .limit(50).all()
     return render_template("admin_announcements.html", items=items,
-                           form=form, error=error)
+                           form=form, error=error,
+                           cutoff=utcnow() - ANNOUNCEMENT_LIFETIME)
 
 
 @app.route("/admin/announcements/<int:item_id>/delete", methods=["POST"])
@@ -627,76 +638,3 @@ def admin_events():
             error = "Keep the description under 1000 characters."
         elif starts is None:
             error = "Choose the date and time."
-        elif starts < utcnow() - timedelta(hours=1):
-            error = "The date and time must be in the future."
-        else:
-            db.session.add(Event(title=form["title"],
-                                 description=form["description"],
-                                 location=form["location"], starts_at=starts,
-                                 author_name=g.member.name))
-            log_action("Posted event", form["title"])
-            db.session.commit()
-            flash("Event posted.")
-            return redirect(url_for("admin_events"))
-    items = Event.query.order_by(Event.starts_at.desc()).limit(50).all()
-    return render_template("admin_events.html", items=items, form=form,
-                           error=error, now=utcnow())
-
-
-@app.route("/admin/events/<int:item_id>/delete", methods=["POST"])
-@admin_required
-def delete_event(item_id):
-    item = db.session.get(Event, item_id)
-    if item is None:
-        abort(404)
-    log_action("Deleted event", item.title)
-    db.session.delete(item)
-    db.session.commit()
-    return redirect(url_for("admin_events"))
-
-
-@app.route("/admin/settings", methods=["GET", "POST"])
-@super_required
-def admin_settings():
-    error = ""
-    if request.method == "POST":
-        code = request.form.get("join_code", "").strip().lower()
-        if not re.fullmatch(r"[a-z0-9_-]{4,40}", code):
-            error = "Use 4 to 40 letters, numbers, dashes or underscores."
-        else:
-            row = db.session.get(Setting, "join_code")
-            if row:
-                row.value = code
-            else:
-                db.session.add(Setting(key="join_code", value=code))
-            log_action("Changed the join code")  # the code itself is never logged
-            db.session.commit()
-            flash("Join code updated.")
-            return redirect(url_for("admin_settings"))
-    return render_template("admin_settings.html", code=get_join_code(),
-                           error=error)
-
-
-@app.route("/admin/log")
-@super_required
-def admin_log():
-    actions = AdminAction.query.order_by(AdminAction.created_at.desc()) \
-        .limit(200).all()
-    return render_template("admin_log.html", actions=actions)
-
-
-# ---------- Member directory (directory.py) ----------
-
-from directory import register_directory
-register_directory(app, db, Member, login_required, COUNTIES, MEMBER_TYPES)
-
-
-# ---------- Opportunities (opportunities.py) ----------
-
-from opportunities import register_opportunities
-register_opportunities(app, db, login_required, admin_required,
-                       log_action, utcnow, read_form)
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
