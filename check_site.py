@@ -39,8 +39,9 @@ EXPECTED = {
     "web_manifest", "service_worker", "offline", "favicon", "robots",
     "sitemap",
     # features/calls.py
-    "calls_home", "calls_start", "calls_end", "calls_token",
-    "calls_participants", "calls_moderate",
+    "calls_home", "calls_status", "calls_start", "calls_end",
+    "calls_token", "calls_heartbeat", "calls_dismiss",
+    "calls_moderation_info", "calls_moderate",
 }
 
 problems = []

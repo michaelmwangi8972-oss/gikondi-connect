@@ -3,24 +3,22 @@
 {% block content %}
 <section class="call-page" id="call-page"
          data-token-url="{{ url_for('calls_token') }}"
-         data-people-url="{{ url_for('calls_participants') }}"
          data-moderate-url="{{ url_for('calls_moderate') }}"
-         data-status-url="{{ url_for('calls_status') }}"
+         data-heartbeat-url="{{ url_for('calls_heartbeat') }}"
          data-info-url="{{ url_for('calls_moderation_info') }}"
-         data-admin="{{ '1' if is_admin else '0' }}"
-         data-active="{{ '1' if call and call.active else '0' }}">
+         data-admin="{{ '1' if is_admin else '0' }}">
   <p class="call-kicker">Gikondi Connect</p>
   <h1>Group call</h1>
-  <p class="about">Join the community audio call. Chat is available while you are in the call.</p>
+  <p class="about">Everyone in the call can talk. Chat is available while you are in the call.</p>
 
   {% if not is_configured %}
     <div class="row-card call-notice">
       <b>Calls need a one-time connection setup.</b>
-      <p class="meta">The call feature is in place. A LiveKit connection address and server keys must be added to the app before it can connect.</p>
+      <p class="meta">A LiveKit connection address and server keys must be added to the app before it can connect.</p>
     </div>
   {% elif banned %}
     <div class="row-card call-notice"><b>You were removed from this call.</b></div>
-  {% elif call and call.active %}
+  {% elif call %}
     <div class="row-card call-status">
       <span class="call-live-dot"></span><b>Community call is live</b>
       <span id="call-count" class="meta">Up to 50 people</span>
@@ -28,14 +26,9 @@
     <button class="btn" id="join-call" type="button">Join call</button>
   {% else %}
     <div class="row-card call-notice">
-      {% if is_admin %}
-        <b>There is no active call.</b>
-        <p class="meta">Start a call when you are ready. Up to 50 members can join.</p>
-        <button class="btn" id="start-call" type="button">Start group call</button>
-      {% else %}
-        <b>No call is happening right now.</b>
-        <p class="meta">An admin can start the next community call.</p>
-      {% endif %}
+      <b>There is no active call.</b>
+      <p class="meta">Start one and everyone in the community gets a notification. Up to 50 people can join.</p>
+      <button class="btn" id="start-call" type="button">Start group call</button>
     </div>
   {% endif %}
 
@@ -49,13 +42,13 @@
     <div class="call-controls">
       <button class="mini" id="mic-toggle" type="button">Mute microphone</button>
       <button class="mini danger" id="leave-call" type="button">Leave call</button>
-      {% if is_admin %}<button class="mini danger" id="end-call" type="button">End call for everyone</button>{% endif %}
+      {% if can_end %}<button class="mini danger" id="end-call" type="button">End call for everyone</button>{% endif %}
     </div>
 
     {% if is_admin %}
       <div class="row-card moderator-card">
         <div class="moderator-heading"><b>Call controls</b><button class="mini" id="mute-all" type="button">Mute everyone</button></div>
-        <p class="meta">You can mute a member or remove them from this call. A removed member cannot rejoin.</p>
+        <p class="meta">Mute or remove people. 🔒 means muted by an admin, ✋ means they asked to speak. A removed member cannot rejoin.</p>
         <div id="participants" class="participants" aria-live="polite"></div>
       </div>
     {% else %}
@@ -77,8 +70,6 @@
 </section>
 {% endblock %}
 {% block head %}
-  {{ super() }}
-  <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.22.4/dist/livekit-client.umd.min.js" defer></script>
-  <script src="{{ url_for('static', filename='js/calls.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/calls.js', v=asset_version) }}" defer></script>
 {% endblock %}

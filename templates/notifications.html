@@ -4,6 +4,13 @@
 <h1>🔔 Notifications</h1>
 <p class="about">News from the community, and things that match what you do.</p>
 
+<div class="push-status" id="push-status">Checking phone notifications…</div>
+<div class="actions">
+  <button class="mini" id="push-on" type="button" hidden>🔔 Turn on for this phone</button>
+  <button class="mini" id="push-test" type="button" hidden>Send a test</button>
+  <button class="mini ghost" id="push-off" type="button" hidden>Turn off for this phone</button>
+</div>
+
 {% for n in items %}
   <a class="row-card notice {{ 'unread' if n.id in unread }}" href="{{ n.url }}">
     <p class="who">{{ n.title }}</p>

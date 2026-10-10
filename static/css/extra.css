@@ -1,4 +1,4 @@
-/* Extra styles: 6-tab bar, notification bell, community wall, notifications. */
+/* Extra styles: 6-tab bar, bell, wall, notifications, call banner. */
 .tabbar { grid-template-columns: repeat(6, 1fr); padding-left: 2px; padding-right: 2px; }
 .tabbar a { font-size: 0.66rem; }
 .tabbar a .ico { font-size: 1.25rem; }
@@ -12,3 +12,12 @@
 .wall-post .body-text { margin-top: 10px; font-size: 1rem; }
 .expiry { font-size: 0.75rem; color: var(--muted); }
 .notice .when { font-size: 0.75rem; color: var(--muted); }
+
+.push-status { margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 0.9rem; color: var(--muted); }
+
+.call-banner { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 40; width: calc(100% - 24px); max-width: 456px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; background: #14634f; color: #fff; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); animation: calldrop 0.35s ease both; }
+@keyframes calldrop { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.call-banner .ib-text { color: #d7f3ea; }
+.call-banner .ib-text b { color: #fff; }
+.call-banner .mini { border-color: #fff; }
+.call-banner .mini.ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.55); }
