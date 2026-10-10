@@ -1,0 +1,14 @@
+/* Extra styles: 6-tab bar, notification bell, community wall, notifications. */
+.tabbar { grid-template-columns: repeat(6, 1fr); padding-left: 2px; padding-right: 2px; }
+.tabbar a { font-size: 0.66rem; }
+.tabbar a .ico { font-size: 1.25rem; }
+
+.bell { position: absolute; top: 14px; left: 14px; z-index: 5; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255, 255, 255, 0.88); font-size: 1.2rem; text-decoration: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+[data-theme="dark"] .bell { background: rgba(22, 32, 29, 0.9); }
+.bell .dot { top: -4px; right: -4px; }
+
+.composer textarea { min-height: 84px; }
+.post-head { display: flex; align-items: center; gap: 10px; }
+.wall-post .body-text { margin-top: 10px; font-size: 1rem; }
+.expiry { font-size: 0.75rem; color: var(--muted); }
+.notice .when { font-size: 0.75rem; color: var(--muted); }

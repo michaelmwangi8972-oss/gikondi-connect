@@ -10,8 +10,13 @@
   var audioTracks = document.getElementById("audio-tracks");
   var participantsBox = document.getElementById("participants");
   var chatLog = document.getElementById("chat-log");
+  var joinButton = document.getElementById("join-call");
+  var micButton = document.getElementById("mic-toggle");
   var isAdmin = root.dataset.admin === "1";
-  var refreshTimer = null;
+  var myRole = "member";
+  var myIdentity = "";
+  var canModerate = {};
+  var statusTimer = null;
   var leaving = false;
   var encoder = new TextEncoder();
   var decoder = new TextDecoder();
@@ -55,11 +60,17 @@
     chatLog.scrollTop = chatLog.scrollHeight;
   }
   function updateCount(count) {
-    var label = document.getElementById("live-count");
-    if (label) label.textContent = count + " of 50 people";
-    label = document.getElementById("call-count");
-    if (label) label.textContent = count + " of 50 people";
+    ["live-count", "call-count"].forEach(function (id) {
+      var label = document.getElementById(id);
+      if (label) label.textContent = count + " of 50 people";
+    });
   }
+  function paintMicButton() {
+    if (!micButton || !room) return;
+    micButton.textContent = room.localParticipant.isMicrophoneEnabled
+      ? "Mute microphone" : "Unmute microphone";
+  }
+
   function renderParticipants() {
     if (!room || !participantsBox) return;
     participantsBox.replaceChildren();
@@ -69,12 +80,11 @@
       var row = document.createElement("div");
       row.className = "participant-row";
       var label = document.createElement("span");
-      var muted = person.isLocal ? !person.isMicrophoneEnabled :
-        (person._gcRemoteMuted === true || !person.isMicrophoneEnabled);
-      var mic = muted ? "🔇" : "🎙️";
-      label.textContent = mic + " " + person.name + (person.isLocal ? " (you)" : "");
+      var muted = !person.isMicrophoneEnabled;
+      label.textContent = (muted ? "🔇 " : "🎙️ ") + (person.name || "Member") +
+        (person.isLocal ? " (you)" : "");
       row.appendChild(label);
-      if (isAdmin && !person.isLocal && person._gcCanModerate) {
+      if (isAdmin && !person.isLocal && canModerate[person.identity]) {
         row.appendChild(button("Mute", "mini", function () {
           moderate("mute", person.identity);
         }));
@@ -87,96 +97,152 @@
       participantsBox.appendChild(row);
     });
   }
-  async function refreshParticipants() {
+
+  // Ask the server which people this admin is allowed to moderate.
+  async function refreshModeration() {
     if (!room) return;
     if (isAdmin) {
-      try {
-        var response = await fetch(root.dataset.peopleUrl, { cache: "no-store" });
-        if (response.ok) {
-          var data = await response.json();
-          var status = new Map(data.participants.map(function (p) {
-            return [p.identity, p];
-          }));
-          room.remoteParticipants.forEach(function (p, identity) {
-            var current = status.get(identity) || {};
-            p._gcRemoteMuted = current.isMuted;
-            p._gcCanModerate = current.canModerate;
-          });
-        }
-      } catch (_) {}
-    } else {
-      room.remoteParticipants.forEach(function (p) { p._gcCanModerate = false; });
+      var identities = Array.from(room.remoteParticipants.keys());
+      if (identities.length) {
+        try {
+          var data = await post(root.dataset.infoUrl, { identities: identities });
+          canModerate = data.result || {};
+        } catch (_) {}
+      }
     }
     renderParticipants();
+  }
+
+  // ---------- Admin controls, sent to the other phones inside the call ----------
+  async function sendControl(message) {
+    if (!room) return;
+    await room.localParticipant.publishData(
+      encoder.encode(JSON.stringify(message)),
+      { reliable: true, topic: "call-control" });
+  }
+  function senderRole(participant) {
+    try {
+      return JSON.parse((participant && participant.metadata) || "{}").role || "member";
+    } catch (_) {
+      return "member";
+    }
+  }
+  function mayControl(sender) {
+    return sender === "super_admin" || (sender === "admin" && myRole === "member");
+  }
+  async function leaveWith(message) {
+    await disconnect();
+    showError(message);
+  }
+  async function handleControl(message, participant) {
+    var from = senderRole(participant);
+    if (message.action === "ended") {
+      if (from === "admin" || from === "super_admin") {
+        await leaveWith("The call was ended by an admin.");
+      }
+      return;
+    }
+    if (!mayControl(from)) return;
+    if (message.action === "mute_all" ||
+        (message.action === "mute" && message.target === myIdentity)) {
+      await room.localParticipant.setMicrophoneEnabled(false);
+      addChatMessage("Call", "An admin muted your microphone.");
+      paintMicButton();
+      renderParticipants();
+    } else if (message.action === "remove" && message.target === myIdentity) {
+      await leaveWith("An admin removed you from this call.");
+    }
   }
   async function moderate(action, identity) {
     clearError();
     try {
-      await post(root.dataset.moderateUrl, { action: action, identity: identity });
-      window.setTimeout(refreshParticipants, 300);
+      if (action === "remove") {
+        // The server records the ban so they cannot rejoin.
+        await post(root.dataset.moderateUrl, { action: "remove", identity: identity });
+      }
+      await sendControl({ action: action, target: identity });
+      renderParticipants();
     } catch (error) {
       showError(error.message);
     }
   }
+
   async function disconnect() {
     leaving = true;
-    window.clearInterval(refreshTimer);
-    refreshTimer = null;
+    window.clearInterval(statusTimer);
+    statusTimer = null;
     if (room) {
-      await room.disconnect();
+      var current = room;
       room = null;
+      await current.disconnect();
     }
     inCall.hidden = true;
     audioTracks.replaceChildren();
+    if (joinButton) joinButton.hidden = false;
     leaving = false;
   }
+
+  async function checkStatus() {
+    if (!room) return;
+    try {
+      var response = await fetch(root.dataset.statusUrl, { cache: "no-store" });
+      if (response.ok) {
+        var data = await response.json();
+        if (!data.active) await leaveWith("This call has ended.");
+      }
+    } catch (_) {}
+  }
+
   async function joinCall() {
     clearError();
-    if (!window.LivekitClient) {
+    var LK = window.LivekitClient;
+    if (!LK) {
       showError("The call tools did not load. Check your internet connection and try again.");
       return;
     }
     try {
       var info = await post(root.dataset.tokenUrl, {});
-      room = new window.LivekitClient.Room({ adaptiveStream: true, dynacast: true });
-      room.on(window.LivekitClient.RoomEvent.ParticipantConnected, renderParticipants);
-      room.on(window.LivekitClient.RoomEvent.ParticipantDisconnected, renderParticipants);
-      room.on(window.LivekitClient.RoomEvent.TrackSubscribed, function (track) {
-        if (track.kind === window.LivekitClient.Track.Kind.Audio) {
-          audioTracks.appendChild(track.attach());
-        }
+      myRole = info.role || "member";
+      myIdentity = info.identity || "";
+      room = new LK.Room({ adaptiveStream: true, dynacast: true });
+      room.on(LK.RoomEvent.ParticipantConnected, refreshModeration);
+      room.on(LK.RoomEvent.ParticipantDisconnected, renderParticipants);
+      room.on(LK.RoomEvent.TrackMuted, renderParticipants);
+      room.on(LK.RoomEvent.TrackUnmuted, renderParticipants);
+      room.on(LK.RoomEvent.TrackSubscribed, function (track) {
+        if (track.kind === LK.Track.Kind.Audio) audioTracks.appendChild(track.attach());
       });
-      room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed, function (track) {
+      room.on(LK.RoomEvent.TrackUnsubscribed, function (track) {
         track.detach().forEach(function (el) { el.remove(); });
       });
-      room.on(window.LivekitClient.RoomEvent.DataReceived, function (payload, participant, _kind, topic) {
-        if (topic !== "call-chat") return;
+      room.on(LK.RoomEvent.DataReceived, function (payload, participant, _kind, topic) {
         try {
           var message = JSON.parse(decoder.decode(payload));
-          if (typeof message.text === "string" && message.text.length <= 500) {
-            addChatMessage((participant && participant.name) || "Member", message.text);
+          if (topic === "call-chat") {
+            if (typeof message.text === "string" && message.text.length <= 500) {
+              addChatMessage((participant && participant.name) || "Member", message.text);
+            }
+          } else if (topic === "call-control") {
+            handleControl(message, participant);
           }
         } catch (_) {}
       });
-      room.on(window.LivekitClient.RoomEvent.Disconnected, function () {
+      room.on(LK.RoomEvent.Disconnected, function () {
         if (room) {
           room = null;
-          window.clearInterval(refreshTimer);
+          window.clearInterval(statusTimer);
           inCall.hidden = true;
+          if (joinButton) joinButton.hidden = false;
           if (!leaving) showError("You left the call or your connection ended.");
         }
       });
       await room.connect(info.url, info.token);
       await room.localParticipant.setMicrophoneEnabled(true);
       inCall.hidden = false;
-      document.getElementById("join-call").hidden = true;
-      renderParticipants();
-      if (isAdmin) {
-        refreshParticipants();
-        refreshTimer = window.setInterval(refreshParticipants, 5000);
-      } else {
-        renderParticipants();
-      }
+      if (joinButton) joinButton.hidden = true;
+      paintMicButton();
+      refreshModeration();
+      statusTimer = window.setInterval(checkStatus, 10000);
     } catch (error) {
       if (room) await disconnect();
       else leaving = false;
@@ -196,26 +262,31 @@
       startButton.disabled = false;
     }
   });
-  var joinButton = document.getElementById("join-call");
   if (joinButton) joinButton.addEventListener("click", joinCall);
-  document.getElementById("mic-toggle")?.addEventListener("click", async function () {
+  if (micButton) micButton.addEventListener("click", async function () {
     if (!room) return;
     await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
-    this.textContent = room.localParticipant.isMicrophoneEnabled ? "Mute microphone" : "Unmute microphone";
+    paintMicButton();
     renderParticipants();
   });
-  document.getElementById("leave-call")?.addEventListener("click", disconnect);
-  document.getElementById("mute-all")?.addEventListener("click", function () {
+  var leaveButton = document.getElementById("leave-call");
+  if (leaveButton) leaveButton.addEventListener("click", disconnect);
+  var muteAll = document.getElementById("mute-all");
+  if (muteAll) muteAll.addEventListener("click", function () {
     moderate("mute_all", "");
   });
-  document.getElementById("end-call")?.addEventListener("click", async function () {
+  var endButton = document.getElementById("end-call");
+  if (endButton) endButton.addEventListener("click", async function () {
     if (!window.confirm("End this call and disconnect everyone?")) return;
     try {
       await post("/calls/end", {});
+      await sendControl({ action: "ended" });
+      if (room) await disconnect();
       window.location.reload();
     } catch (error) { showError(error.message); }
   });
-  document.getElementById("chat-form")?.addEventListener("submit", async function (event) {
+  var chatForm = document.getElementById("chat-form");
+  if (chatForm) chatForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (!room) return;
     var input = document.getElementById("chat-message");
@@ -223,7 +294,7 @@
     if (!text) return;
     try {
       await room.localParticipant.publishData(encoder.encode(JSON.stringify({
-          text: text.slice(0, 500)
+        text: text.slice(0, 500)
       })), { reliable: true, topic: "call-chat" });
       addChatMessage(room.localParticipant.name, text.slice(0, 500));
       input.value = "";

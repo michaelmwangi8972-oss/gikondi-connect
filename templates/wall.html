@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Community wall | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>💬 Community wall</h1>
+<p class="about">Short messages for everyone. Each one disappears after 24 hours.</p>
+
+<form method="post" action="{{ url_for('wall_post') }}" class="form-page composer">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="body">Share something</label>
+  <textarea id="body" name="body" maxlength="500" required placeholder="Looking for a mentor? Need advice? Have news to share? Say it here."></textarea>
+  <button class="btn" type="submit">Post to the wall</button>
+</form>
+<div class="warn-box">Be kind and honest, and never ask for money. A post reported by 3 members is hidden.</div>
+
+{% if g.member.role in ('admin', 'super_admin') %}
+  <a class="btn secondary" href="{{ url_for('admin_wall') }}">🛡️ Review reported posts{% if pending %} ({{ pending }}){% endif %}</a>
+{% endif %}
+
+{% for p in posts %}
+  <div class="row-card wall-post">
+    <div class="post-head">
+      {{ avatar(p.author_name, p.author_id) }}
+      <div class="grow">
+        <p class="who">{{ p.author_name }}</p>
+        <p class="meta">{{ p.created_at|eat }} · <span class="expiry">⏳ {{ left[p.id] }}</span></p>
+      </div>
+    </div>
+    <p class="body-text">{{ p.body }}</p>
+    <div class="actions">
+      <a class="mini" target="_blank" rel="noopener noreferrer"
+         href="https://wa.me/?text={{ (p.body[:120] ~ ' - Gikondi Connect ' ~ url_for('wall', _external=True))|urlencode }}">💬 Share</a>
+      {% if p.author_id != g.member.id and p.id not in reported %}
+        <form class="inline" method="post" action="{{ url_for('wall_report', post_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini danger" type="submit">Report</button>
+        </form>
+      {% elif p.id in reported %}
+        <span class="meta">Reported</span>
+      {% endif %}
+      {% if p.author_id == g.member.id or g.member.role in ('admin', 'super_admin') %}
+        <form class="inline" method="post" action="{{ url_for('wall_delete', post_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini danger" type="submit">Delete</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state"><div class="big">🌱</div><p>The wall is quiet right now. Be the first to post.</p></div>
+{% endfor %}
+{% endblock %}

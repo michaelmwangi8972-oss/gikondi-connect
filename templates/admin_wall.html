@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Reported wall posts | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🛡️ Reported wall posts</h1>
+<p class="about">Three reports hide a post. Keep a post if the reports were unfair, or remove it.</p>
+{% for p in items %}
+  <div class="row-card">
+    <p class="who">{{ p.author_name }}
+      {% if p.status == 'hidden' %}<span class="badge warn">Hidden</span>{% endif %}
+    </p>
+    <p class="meta">{{ p.created_at|eat }} · {{ counts[p.id] }} report{{ '' if counts[p.id] == 1 else 's' }}</p>
+    <p class="body-text">{{ p.body }}</p>
+    <div class="actions">
+      <form class="inline" method="post" action="{{ url_for('wall_keep', post_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini" type="submit">Keep</button>
+      </form>
+      <form class="inline" method="post" action="{{ url_for('wall_delete', post_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="review">
+        <button class="mini danger" type="submit">Remove</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state"><div class="big">✅</div><p>No reported posts. All clear.</p></div>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('wall') }}">Back to the wall</a>
+{% endblock %}

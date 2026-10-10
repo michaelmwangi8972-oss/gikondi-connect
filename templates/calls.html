@@ -5,6 +5,8 @@
          data-token-url="{{ url_for('calls_token') }}"
          data-people-url="{{ url_for('calls_participants') }}"
          data-moderate-url="{{ url_for('calls_moderate') }}"
+         data-status-url="{{ url_for('calls_status') }}"
+         data-info-url="{{ url_for('calls_moderation_info') }}"
          data-admin="{{ '1' if is_admin else '0' }}"
          data-active="{{ '1' if call and call.active else '0' }}">
   <p class="call-kicker">Gikondi Connect</p>
@@ -53,7 +55,7 @@
     {% if is_admin %}
       <div class="row-card moderator-card">
         <div class="moderator-heading"><b>Call controls</b><button class="mini" id="mute-all" type="button">Mute everyone</button></div>
-        <p class="meta">You can mute a member or remove them from this call.</p>
+        <p class="meta">You can mute a member or remove them from this call. A removed member cannot rejoin.</p>
         <div id="participants" class="participants" aria-live="polite"></div>
       </div>
     {% else %}

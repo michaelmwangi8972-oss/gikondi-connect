@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Notifications | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🔔 Notifications</h1>
+<p class="about">News from the community, and things that match what you do.</p>
+
+{% for n in items %}
+  <a class="row-card notice {{ 'unread' if n.id in unread }}" href="{{ n.url }}">
+    <p class="who">{{ n.title }}</p>
+    {% if n.body %}<p class="meta">{{ n.body }}</p>{% endif %}
+    <p class="when">{{ n.created_at|eat }}</p>
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">🔕</div><p>No notifications yet.</p></div>
+{% endfor %}
+
+<form method="post" action="{{ url_for('notification_settings') }}" class="form-page">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="choice">
+    <input type="checkbox" name="match_alerts" value="yes" {% if match_alerts %}checked{% endif %}>
+    Tell me about opportunities and posts that match what I do
+  </label>
+  <button class="btn" type="submit">Save</button>
+</form>
+{% endblock %}
