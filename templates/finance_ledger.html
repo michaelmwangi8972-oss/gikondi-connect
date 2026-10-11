@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Ledger | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>📒 {{ c.title }}</h1>
+<p class="about">Full ledger. Only the Treasurer and the Super Admin can see this page.</p>
+
+<div class="detail"><small>Confirmed contributions</small><p>{{ t.confirmed|ksh }} ({{ t.count }})</p></div>
+<div class="detail"><small>Waiting to be confirmed</small><p>{{ t.pending|ksh }}</p></div>
+<div class="detail"><small>Disputed contributions</small><p>{{ t.disputed|ksh }}</p></div>
+<div class="detail"><small>Spent</small><p>{{ t.spent|ksh }}</p></div>
+<div class="detail"><small>Disputed spending</small><p>{{ t.spent_disputed|ksh }}</p></div>
+<div class="detail"><small>Balance (confirmed minus spent)</small><p><b>{{ t.balance|ksh }}</b></p></div>
+
+<a class="btn" href="{{ url_for('new_expense', campaign_id=c.id) }}">➕ Record expense</a>
+
+<h2>Contributions</h2>
+{% for r in contributions %}
+  <div class="row-card">
+    <p class="who">{{ r.member_name }} · {{ r.amount|ksh }}
+      <span class="badge {{ 'role' if r.status == 'confirmed' else 'warn' }}">{{ r.status|capitalize }}</span>
+      {% if r.id in flagged_c %}<span class="badge warn">Disputed</span>{% endif %}
+    </p>
+    <p class="meta">M-Pesa {{ r.reference }} · paid {{ r.paid_on.strftime('%d %b %Y') }}{% if r.reviewed_by %} · checked by {{ r.reviewed_by }}{% endif %}</p>
+    {% if r.review_note %}<p class="meta">{{ r.review_note }}</p>{% endif %}
+    <div class="actions">
+      {% if r.status != 'rejected' and can_confirm(g.member, r) %}<a class="mini" href="{{ url_for('edit_contribution', cid=r.id) }}">Correct</a>{% endif %}
+      <a class="mini" href="{{ url_for('flag_item', kind='contribution', item_id=r.id) }}">Flag</a>
+    </div>
+  </div>
+{% else %}
+  <p class="note">No contributions yet.</p>
+{% endfor %}
+
+<h2>Expenses</h2>
+{% for e in expenses %}
+  <div class="row-card">
+    <p class="who">{{ e.description }} · {{ e.amount|ksh }}
+      <span class="badge {{ 'role' if e.status == 'recorded' else 'warn' }}">{{ e.status|capitalize }}</span>
+      {% if e.id in flagged_e %}<span class="badge warn">Disputed</span>{% endif %}
+    </p>
+    <p class="meta">ref {{ e.reference }} · {{ e.spent_on.strftime('%d %b %Y') }} · recorded by {{ e.recorded_by }}</p>
+    {% if e.status == 'voided' %}<p class="meta">Voided by {{ e.decided_by }}: {{ e.review_note }}</p>{% endif %}
+    <div class="actions">
+      {% if e.status == 'recorded' %}<a class="mini" href="{{ url_for('edit_expense', eid=e.id) }}">Correct</a>{% endif %}
+      <a class="mini" href="{{ url_for('flag_item', kind='expense', item_id=e.id) }}">Flag</a>
+    </div>
+    {% if e.status == 'recorded' %}
+      <form method="post" action="{{ url_for('void_expense', eid=e.id) }}" class="form-page">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="vd-{{ e.id }}">Void this expense (reason)</label>
+        <input id="vd-{{ e.id }}" name="reason" maxlength="200" placeholder="Entered by mistake">
+        <div class="actions" style="margin-top:8px"><button class="mini danger" type="submit">Void</button></div>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="note">No expenses yet.</p>
+{% endfor %}
+
+{% if flags %}
+  <h2>Open problems</h2>
+  {% for d in flags %}
+    <div class="row-card"><p class="who">{{ d.kind|capitalize }} #{{ d.item_id }}</p><p class="meta">{{ d.note }} · raised by {{ d.raised_by }}</p></div>
+  {% endfor %}
+{% endif %}
+<a class="btn secondary" href="{{ url_for('finance_desk') }}">Back to the finance desk</a>
+{% endblock %}

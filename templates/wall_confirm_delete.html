@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete post | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Delete this post?</h1>
+  <div class="row-card"><p class="who">{{ post.author_name }}</p><p class="body-text">{{ post.body }}</p></div>
+  <p class="about">
+    {% if comments %}Its {{ comments }} comment{{ '' if comments == 1 else 's' }} will go with it.{% else %}This cannot be undone.{% endif %}
+  </p>
+  <form method="post" action="{{ url_for('wall_delete', post_id=post.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger-btn" type="submit">Yes, delete it</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('wall') }}">Keep it</a>
+</div>
+{% endblock %}

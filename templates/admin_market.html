@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Reported listings | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🛡️ Reported listings</h1>
+<p class="about">Three reports hide a listing. Keep it if the reports were unfair, or remove it.</p>
+{% for l in items %}
+  <div class="row-card">
+    <p class="who">{{ icons[l.kind] }} {{ l.title }}
+      {% if l.status == 'hidden' %}<span class="badge warn">Hidden</span>{% endif %}
+    </p>
+    <p class="meta">By {{ sellers.get(l.seller_id, 'a member') }} · {{ counts[l.id] }} report{{ '' if counts[l.id] == 1 else 's' }}</p>
+    {% for r in reasons.get(l.id, []) %}<p class="meta">“{{ r }}”</p>{% endfor %}
+    <div class="actions">
+      <a class="mini" href="{{ url_for('market_view', listing_id=l.id) }}">View</a>
+      <form class="inline" method="post" action="{{ url_for('market_keep', listing_id=l.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini" type="submit">Keep</button>
+      </form>
+      <form class="inline" method="post" action="{{ url_for('market_remove', listing_id=l.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="mini danger" type="submit">Remove</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state"><div class="big">✅</div><p>No reported listings. All clear.</p></div>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('admin_home') }}">Back to admin area</a>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>{{ title }}</h1>
+  {% if intro %}<p class="about">{{ intro }}</p>{% endif %}
+  {% if errors %}<div class="error-box">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for f in fields %}
+      {% if f.type == 'checkbox' %}
+        <label class="choice" style="margin-top:16px">
+          <input type="checkbox" name="{{ f.name }}" value="yes" {% if f.value %}checked{% endif %}> {{ f.label }}
+        </label>
+      {% else %}
+        <label for="f-{{ f.name }}">{{ f.label }}{% if f.hint %} <span class="hint">({{ f.hint }})</span>{% endif %}</label>
+        {% if f.type == 'textarea' %}
+          <textarea id="f-{{ f.name }}" name="{{ f.name }}" maxlength="{{ f.max or 500 }}" placeholder="{{ f.placeholder or '' }}">{{ f.value or '' }}</textarea>
+        {% else %}
+          <input id="f-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ f.value or '' }}" placeholder="{{ f.placeholder or '' }}" autocomplete="off" {% if f.mode %}inputmode="{{ f.mode }}"{% endif %}>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    <button class="btn" type="submit">{{ button }}</button>
+  </form>
+  <a class="btn secondary" href="{{ back }}">Cancel</a>
+</div>
+{% endblock %}

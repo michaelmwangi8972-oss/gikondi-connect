@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Marketplace | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🛍️ Marketplace</h1>
+<p class="about">Products and services from members of the community.</p>
+<div class="actions" style="justify-content:center">
+  <a class="mini" href="{{ url_for('opportunities') }}">💼 Opportunities</a>
+  <a class="mini" href="{{ url_for('market') }}">🛍️ Market</a>
+</div>
+<a class="btn" href="{{ url_for('market_new') }}" style="margin-top:14px">➕ Sell or offer something</a>
+<a class="btn secondary" href="{{ url_for('market_mine') }}">My listings</a>
+<div class="warn-box">⚠️ Never pay before you have seen the item or the work. Meet in a public place. Report anything that looks like a scam.</div>
+
+<form method="get" action="{{ url_for('market') }}" class="form-page">
+  <label for="q">Search</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="What are you looking for?" maxlength="60">
+  <label for="kind">Show</label>
+  <select id="kind" name="kind">
+    <option value="">Products and services</option>
+    {% for key, label in kinds.items() %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ icons[key] }} {{ label }}s</option>{% endfor %}
+  </select>
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">All categories</option>
+    {% for key, names in categories.items() %}
+      <optgroup label="{{ kinds[key] }}s">
+        {% for name in names %}<option value="{{ name }}" {% if category == name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </optgroup>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">Search</button>
+</form>
+
+<p class="note">{{ results.total }} listing{{ '' if results.total == 1 else 's' }} found</p>
+
+{% for l in results.items %}
+  <a class="row-card person" href="{{ url_for('market_view', listing_id=l.id) }}">
+    <p class="who">{{ icons[l.kind] }} {{ l.title }}</p>
+    <p class="meta"><span class="tag">{{ l.category }}</span> · 📍 {{ l.location }}</p>
+    <p class="meta"><b>{% if l.price %}{{ l.price|ksh }}{% else %}Price on request{% endif %}</b>{% if l.price_note %} · {{ l.price_note }}{% endif %} · by {{ sellers.get(l.seller_id, 'a member') }}</p>
+    {% if thumbs.get(l.id) %}
+      <img class="thumb" src="{{ url_for('uploaded_image', filename=thumbs[l.id]|thumb) }}" alt="Photo of {{ l.title }}" loading="lazy">
+    {% endif %}
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">🛍️</div><p>Nothing matches yet. Try other words, or list something yourself.</p></div>
+{% endfor %}
+
+{% if results.pages > 1 %}
+  <div class="pager">
+    {% if results.has_prev %}<a class="mini" href="{{ url_for('market', q=q, kind=kind, category=category, page=results.prev_num) }}">Previous</a>{% else %}<span></span>{% endif %}
+    <span class="meta">Page {{ results.page }} of {{ results.pages }}</span>
+    {% if results.has_next %}<a class="mini" href="{{ url_for('market', q=q, kind=kind, category=category, page=results.next_num) }}">Next</a>{% else %}<span></span>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

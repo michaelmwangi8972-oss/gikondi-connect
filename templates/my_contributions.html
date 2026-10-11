@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My contributions | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🧾 My contributions</h1>
+<p class="about">Only you and the finance team can see these details.</p>
+{% for r in rows %}
+  <div class="row-card">
+    <p class="who">{{ r.amount|ksh }} · {{ titles.get(r.campaign_id, 'Campaign') }}
+      <span class="badge {{ 'role' if r.status == 'confirmed' else 'warn' }}">{{ r.status|capitalize }}</span>
+      {% if r.id in flagged %}<span class="badge warn">Under review</span>{% endif %}
+    </p>
+    <p class="meta">M-Pesa {{ r.reference }} · paid {{ r.paid_on.strftime('%d %b %Y') }}</p>
+    {% if r.status == 'pending' %}<p class="meta">Waiting for the Treasurer to check it.</p>{% endif %}
+    {% if r.review_note %}<p class="meta">Note from the finance team: {{ r.review_note }}</p>{% endif %}
+    {% if r.id not in flagged %}
+      <form method="post" action="{{ url_for('dispute_contribution', cid=r.id) }}" class="form-page">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="d-{{ r.id }}">Something wrong with this one?</label>
+        <input id="d-{{ r.id }}" name="note" maxlength="300" placeholder="Describe the problem">
+        <div class="actions" style="margin-top:8px"><button class="mini danger" type="submit">Report a problem</button></div>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="empty-state"><div class="big">💚</div><p>You have not contributed yet.</p></div>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('finance') }}">Back to campaigns</a>
+{% endblock %}

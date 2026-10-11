@@ -18,10 +18,14 @@
 <p class="note">Page views count visits to the welcome page. Counts only, nothing about who visited.</p>
 
 <a class="btn" href="{{ url_for('admin_members') }}">Members</a>
-<a class="btn secondary" href="{{ url_for('admin_reports') }}">Reported posts</a>
+<a class="btn secondary" href="{{ url_for('admin_reports') }}">Reported opportunities</a>
+<a class="btn secondary" href="{{ url_for('admin_wall') }}">Reported wall posts</a>
+<a class="btn secondary" href="{{ url_for('admin_market') }}">Reported listings</a>
 <a class="btn secondary" href="{{ url_for('admin_announcements') }}">Announcements</a>
 <a class="btn secondary" href="{{ url_for('admin_events') }}">Events</a>
 {% if g.member.role == 'super_admin' %}
+  <a class="btn secondary" href="{{ url_for('finance_desk') }}">🧾 Finance desk</a>
+  <a class="btn secondary" href="{{ url_for('finance_roles') }}">👥 Treasurer role</a>
   <a class="btn secondary" href="{{ url_for('admin_settings') }}">Join code</a>
   <a class="btn secondary" href="{{ url_for('admin_log') }}">Action log</a>
 {% endif %}

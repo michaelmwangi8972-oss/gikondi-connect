@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Audit trail | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🕵️ Audit trail</h1>
+<p class="about">Every confirmation, correction, approval and flag. Entries cannot be edited. Latest 300.</p>
+{% for r in rows %}
+  <div class="row-card">
+    <p class="who">{{ r.action }} · {{ r.subject }}</p>
+    {% if r.detail %}<p class="meta">{{ r.detail }}</p>{% endif %}
+    <p class="meta">By {{ r.actor_name }} · {{ r.created_at|eat }}</p>
+  </div>
+{% else %}
+  <p class="note">Nothing recorded yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('finance_desk') }}">Back to the finance desk</a>
+{% endblock %}

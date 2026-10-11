@@ -2,6 +2,14 @@
 {% from "_macros.html" import avatar %}
 {% block title %}Community wall | Gikondi Connect{% endblock %}
 {% block content %}
+{% set admin = g.member.role in ('admin', 'super_admin') %}
+{% set post_ids = posts|map(attribute='id')|list %}
+{% set comments = wall_comments(post_ids) %}
+{% set all_comments = comments.values()|sum(start=[]) %}
+{% set edited_posts = wall_edited('post', post_ids) %}
+{% set edited_comments = wall_edited('comment', all_comments|map(attribute='id')|list) %}
+{% set opened = request.args.get('open', type=int) %}
+
 <h1>💬 Community wall</h1>
 <p class="about">Short messages for everyone. Each one disappears after 24 hours.</p>
 
@@ -13,38 +21,71 @@
 </form>
 <div class="warn-box">Be kind and honest, and never ask for money. A post reported by 3 members is hidden.</div>
 
-{% if g.member.role in ('admin', 'super_admin') %}
+{% if admin %}
   <a class="btn secondary" href="{{ url_for('admin_wall') }}">🛡️ Review reported posts{% if pending %} ({{ pending }}){% endif %}</a>
 {% endif %}
 
 {% for p in posts %}
-  <div class="row-card wall-post">
+  {% set cs = comments.get(p.id, []) %}
+  <div class="row-card wall-post" id="post-{{ p.id }}">
     <div class="post-head">
       {{ avatar(p.author_name, p.author_id) }}
       <div class="grow">
         <p class="who">{{ p.author_name }}</p>
-        <p class="meta">{{ p.created_at|eat }} · <span class="expiry">⏳ {{ left[p.id] }}</span></p>
+        <p class="meta">{{ p.created_at|eat }}{% if p.id in edited_posts %} · edited{% endif %} · <span class="expiry">⏳ {{ left[p.id] }}</span></p>
       </div>
     </div>
     <p class="body-text">{{ p.body }}</p>
     <div class="actions">
       <a class="mini" target="_blank" rel="noopener noreferrer"
          href="https://wa.me/?text={{ (p.body[:120] ~ ' - Gikondi Connect ' ~ url_for('wall', _external=True))|urlencode }}">💬 Share</a>
-      {% if p.author_id != g.member.id and p.id not in reported %}
+      {% if p.author_id == g.member.id %}
+        <a class="mini" href="{{ url_for('edit_wall_post', post_id=p.id) }}">Edit</a>
+      {% elif p.id not in reported %}
         <form class="inline" method="post" action="{{ url_for('wall_report', post_id=p.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="mini danger" type="submit">Report</button>
         </form>
-      {% elif p.id in reported %}
+      {% else %}
         <span class="meta">Reported</span>
       {% endif %}
-      {% if p.author_id == g.member.id or g.member.role in ('admin', 'super_admin') %}
-        <form class="inline" method="post" action="{{ url_for('wall_delete', post_id=p.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="mini danger" type="submit">Delete</button>
-        </form>
+      {% if p.author_id == g.member.id or admin %}
+        <a class="mini danger" href="{{ url_for('confirm_wall_delete', post_id=p.id) }}">Delete</a>
       {% endif %}
     </div>
+
+    <details class="minute" {% if opened == p.id %}open{% endif %}>
+      <summary><span class="who">💬 {{ cs|length }} comment{{ '' if cs|length == 1 else 's' }}</span></summary>
+      {% for c in cs %}
+        <div class="detail" id="comment-{{ c.id }}">
+          <div class="post-head">
+            {{ avatar(c.author_name, c.author_id) }}
+            <div class="grow">
+              <p class="who">{{ c.author_name }}</p>
+              <p class="meta">{{ c.created_at|eat }}{% if c.id in edited_comments %} · edited{% endif %}</p>
+            </div>
+          </div>
+          <p class="body-text">{{ c.body }}</p>
+          {% if c.author_id == g.member.id or admin %}
+            <div class="actions">
+              {% if c.author_id == g.member.id %}
+                <a class="mini" href="{{ url_for('edit_comment', comment_id=c.id) }}">Edit</a>
+              {% endif %}
+              <form class="inline" method="post" action="{{ url_for('delete_comment', comment_id=c.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini danger" type="submit">Delete</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <form method="post" action="{{ url_for('add_comment', post_id=p.id) }}" class="form-page">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="c-{{ p.id }}">Add a comment</label>
+        <input id="c-{{ p.id }}" name="body" maxlength="300" autocomplete="off" placeholder="Write a comment…" required>
+        <div class="actions" style="margin-top:10px"><button class="mini" type="submit">Send comment</button></div>
+      </form>
+    </details>
   </div>
 {% else %}
   <div class="empty-state"><div class="big">🌱</div><p>The wall is quiet right now. Be the first to post.</p></div>

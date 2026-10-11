@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete listing | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Delete this listing?</h1>
+  <div class="row-card"><p class="who">{{ listing.title }}</p></div>
+  <p class="about">Its photos are deleted too. This cannot be undone. If you only want to hide it, use Deactivate or Mark as sold instead.</p>
+  <form method="post" action="{{ url_for('market_delete', listing_id=listing.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger-btn" type="submit">Yes, delete it</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('market_view', listing_id=listing.id) }}">Keep it</a>
+</div>
+{% endblock %}

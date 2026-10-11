@@ -4,7 +4,11 @@
 {% block content %}
 <h1>💼 Opportunities</h1>
 <p class="about">Jobs, internships, scholarships and more, shared by the community.</p>
-<a class="btn" href="{{ url_for('new_opportunity') }}">➕ Post an opportunity</a>
+<div class="actions" style="justify-content:center">
+  <a class="mini" href="{{ url_for('opportunities') }}">💼 Opportunities</a>
+  <a class="mini" href="{{ url_for('market') }}">🛍️ Market</a>
+</div>
+<a class="btn" href="{{ url_for('new_opportunity') }}" style="margin-top:14px">➕ Post an opportunity</a>
 <div class="warn-box">⚠️ Never pay money to apply for an opportunity. If a post asks you to pay, report it.</div>
 
 <form method="get" action="{{ url_for('opportunities') }}" class="form-page">

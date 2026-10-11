@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }} | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="profile-head">
+  <h1>💚 {{ c.title }}</h1>
+  <p class="about"><span class="badge {{ 'role' if open else 'warn' }}">{{ 'Open' if open else 'Closed' }}</span>
+    {% if c.deadline %} · deadline {{ c.deadline.strftime('%d %b %Y') }}{% endif %}</p>
+</div>
+<p class="body-text">{{ c.purpose }}</p>
+
+<div class="progress">
+  {{ t.confirmed|ksh }} confirmed of {{ c.target|ksh }}
+  <div class="bar"><span style="width: {{ [100, (t.confirmed * 100 // c.target)]|min }}%"></span></div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat"><span class="ico">💚</span><b>{{ t.confirmed|ksh }}</b><span>Confirmed</span></div>
+  <div class="stat"><span class="ico">🧾</span><b>{{ t.spent|ksh }}</b><span>Spent</span></div>
+  <div class="stat"><span class="ico">🏦</span><b>{{ t.balance|ksh }}</b><span>Balance</span></div>
+  <div class="stat"><span class="ico">🙌</span><b>{{ t.count }}</b><span>Contributions</span></div>
+</div>
+
+{% if open %}<a class="btn" href="{{ url_for('contribute', campaign_id=c.id) }}">Contribute by M-Pesa</a>{% endif %}
+{% if staff %}<a class="btn secondary" href="{{ url_for('finance_ledger', campaign_id=c.id) }}">📒 Full ledger</a>{% endif %}
+
+<h2>Thank you to</h2>
+{% if names or hidden %}
+  <p class="body-text">{{ names|join(', ') }}{% if hidden %}{% if names %} and {% endif %}{{ hidden }} anonymous contributor{{ '' if hidden == 1 else 's' }}{% endif %}</p>
+{% else %}
+  <p class="note">No confirmed contributions yet.</p>
+{% endif %}
+
+<h2>How the money was used</h2>
+{% for e in spending %}
+  <div class="row-card"><p class="who">{{ e.description }}</p><p class="meta">{{ e.amount|ksh }} · {{ e.spent_on.strftime('%d %b %Y') }}</p></div>
+{% else %}
+  <p class="note">Nothing has been spent yet.</p>
+{% endfor %}
+
+{% if staff %}
+  <form method="post" action="{{ url_for('campaign_status', campaign_id=c.id) }}" class="form-page">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="{{ 'close' if c.status == 'active' else 'reopen' }}">
+    <div class="actions" style="margin-top:14px"><button class="mini danger" type="submit">{{ 'Close this campaign' if c.status == 'active' else 'Reopen this campaign' }}</button></div>
+  </form>
+{% endif %}
+<a class="btn secondary" href="{{ url_for('finance') }}">All campaigns</a>
+{% endblock %}

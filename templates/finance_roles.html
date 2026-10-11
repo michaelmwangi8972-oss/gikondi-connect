@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Treasurer | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>👥 Treasurer</h1>
+<p class="about">The Treasurer confirms payments and records spending, together with you as Super Admin. There is one Treasurer at a time.</p>
+
+<h2>Current Treasurer</h2>
+{% for mid, name in holders %}
+  <div class="row-card">
+    <p class="who">{{ name }}</p>
+    <form class="inline" method="post" action="{{ url_for('set_finance_role', member_id=mid) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="remove">
+      <button class="mini danger" type="submit">Remove</button>
+    </form>
+  </div>
+{% else %}
+  <p class="note">Nobody yet.</p>
+{% endfor %}
+
+<h2>Find a member</h2>
+<form method="get" class="form-page">
+  <label for="q">Name</label>
+  <input id="q" name="q" value="{{ q }}" maxlength="60" placeholder="Start typing a name">
+  <button class="btn" type="submit">Search</button>
+</form>
+{% for m in results %}
+  <div class="row-card">
+    <p class="who">{{ m.name }}</p>
+    <p class="meta">{{ m.county }}</p>
+    <div class="actions">
+      <form class="inline" method="post" action="{{ url_for('set_finance_role', member_id=m.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="give">
+        <button class="mini" type="submit">Make Treasurer</button>
+      </form>
+    </div>
+  </div>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('finance_desk') }}">Back to the finance desk</a>
+{% endblock %}

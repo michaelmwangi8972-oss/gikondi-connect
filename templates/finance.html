@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Contributions | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>💚 Contributions</h1>
+<p class="about">Community campaigns, paid by M-Pesa. Every payment is checked by the Treasurer before it counts.</p>
+
+<a class="btn" href="{{ url_for('my_contributions') }}">My contributions{% if pending_mine %} ({{ pending_mine }} waiting){% endif %}</a>
+{% if staff %}
+  <a class="btn secondary" href="{{ url_for('finance_desk') }}">🧾 Finance desk</a>
+  <a class="btn secondary" href="{{ url_for('new_campaign') }}">➕ New campaign</a>
+{% endif %}
+
+{% for c, t in data %}
+  <a class="row-card person" href="{{ url_for('campaign', campaign_id=c.id) }}">
+    <p class="who">{{ c.title }} <span class="badge {{ 'role' if c.status == 'active' else 'warn' }}">{{ c.status|capitalize }}</span></p>
+    <p class="meta">{{ t.confirmed|ksh }} of {{ c.target|ksh }}{% if c.deadline %} · by {{ c.deadline.strftime('%d %b %Y') }}{% endif %}</p>
+    <div class="bar"><span style="width: {{ [100, (t.confirmed * 100 // c.target)]|min }}%"></span></div>
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">🌱</div><p>No campaigns yet.</p></div>
+{% endfor %}
+{% endblock %}

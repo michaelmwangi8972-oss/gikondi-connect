@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My listings | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🛍️ My listings</h1>
+<p class="about">Everything you are selling or offering.</p>
+<a class="btn" href="{{ url_for('market_new') }}">➕ Sell or offer something</a>
+{% for l in rows %}
+  <a class="row-card person" href="{{ url_for('market_view', listing_id=l.id) }}">
+    <p class="who">{{ icons[l.kind] }} {{ l.title }}
+      <span class="badge {{ 'role' if l.status == 'active' else 'warn' }}">{{ l.status|capitalize }}</span>
+    </p>
+    <p class="meta">{% if l.price %}{{ l.price|ksh }}{% else %}Price on request{% endif %} · {{ l.category }}</p>
+    {% if thumbs.get(l.id) %}<img class="thumb" src="{{ url_for('uploaded_image', filename=thumbs[l.id]|thumb) }}" alt="" loading="lazy">{% endif %}
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">📦</div><p>You have no listings yet.</p></div>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('market') }}">Back to the marketplace</a>
+{% endblock %}

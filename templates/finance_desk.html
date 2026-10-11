@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Finance desk | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🧾 Finance desk</h1>
+<p class="about">Check payments, record spending and keep the books honest. Only the Treasurer and the Super Admin can make changes here.</p>
+
+<h2>Payments to confirm ({{ pending|length }})</h2>
+{% for r in pending %}
+  <div class="row-card">
+    <p class="who">{{ r.member_name }} · {{ r.amount|ksh }}{% if r.id in flagged_c %} <span class="badge warn">Flagged</span>{% endif %}</p>
+    <p class="meta">{{ titles[r.campaign_id] }} · M-Pesa {{ r.reference }} · paid {{ r.paid_on.strftime('%d %b %Y') }}</p>
+    {% if r.note %}<p class="meta">Note: {{ r.note }}</p>{% endif %}
+    <p class="meta">Submitted {{ r.created_at|eat }}</p>
+    <div class="actions">
+      {% if can_confirm(g.member, r) %}
+        <form class="inline" method="post" action="{{ url_for('confirm_contribution', cid=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini" type="submit">✅ Confirm received</button>
+        </form>
+        <a class="mini" href="{{ url_for('edit_contribution', cid=r.id) }}">Correct</a>
+      {% else %}
+        <span class="meta">This is your own payment, so someone else must confirm it.</span>
+      {% endif %}
+      <a class="mini" href="{{ url_for('flag_item', kind='contribution', item_id=r.id) }}">Flag</a>
+    </div>
+    {% if can_confirm(g.member, r) %}
+      <form method="post" action="{{ url_for('reject_contribution', cid=r.id) }}" class="form-page">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="rj-{{ r.id }}">Reject (reason)</label>
+        <input id="rj-{{ r.id }}" name="reason" maxlength="200" placeholder="Payment not found on the statement">
+        <div class="actions" style="margin-top:8px"><button class="mini danger" type="submit">Reject</button></div>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="note">Nothing waiting. ✅</p>
+{% endfor %}
+
+<h2>Open problems ({{ flags|length }})</h2>
+{% for d in flags %}
+  <div class="row-card">
+    <p class="who">{{ d.kind|capitalize }} #{{ d.item_id }} <span class="badge warn">Disputed</span></p>
+    <p class="meta">{{ d.note }}</p>
+    <p class="meta">Raised by {{ d.raised_by }} · {{ d.raised_at|eat }}</p>
+    {% if d.raised_by_id != g.member.id or super %}
+      <div class="actions"><a class="mini" href="{{ url_for('resolve_flag', did=d.id) }}">Resolve</a></div>
+    {% else %}
+      <p class="meta">Someone else must resolve this one.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="note">No open problems. ✅</p>
+{% endfor %}
+
+<h2>Campaigns</h2>
+{% for c in campaigns %}
+  <div class="row-card">
+    <p class="who">{{ c.title }}</p>
+    <div class="actions">
+      <a class="mini" href="{{ url_for('finance_ledger', campaign_id=c.id) }}">📒 Ledger</a>
+      <a class="mini" href="{{ url_for('new_expense', campaign_id=c.id) }}">➕ Record expense</a>
+    </div>
+  </div>
+{% else %}
+  <p class="note">No campaigns yet.</p>
+{% endfor %}
+<a class="btn secondary" href="{{ url_for('new_campaign') }}">➕ New campaign</a>
+<a class="btn secondary" href="{{ url_for('finance_audit') }}">🕵️ Audit trail</a>
+{% if super %}<a class="btn secondary" href="{{ url_for('finance_roles') }}">👥 Treasurer role</a>{% endif %}
+<a class="btn secondary" href="{{ url_for('finance') }}">Back to campaigns</a>
+{% endblock %}

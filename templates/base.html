@@ -36,9 +36,9 @@
   {% if g.member %}
     {% set ep = request.endpoint or '' %}
     <nav class="tabbar" aria-label="Main menu">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' or ep.startswith('admin') or ep.startswith('calls') or ep == 'notifications' }}"><span class="ico">🏠</span>Home</a>
-      <a href="{{ url_for('opportunities') }}" class="{{ 'active' if 'opportunit' in ep }}"><span class="ico">💼</span>Jobs</a>
-      <a href="{{ url_for('wall') }}" class="{{ 'active' if ep in ('wall', 'admin_wall') }}"><span class="ico">💬</span>Wall</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' or ep.startswith('admin') or ep.startswith('calls') or ep == 'notifications' or ep.startswith('finance') or ep in ('campaign', 'contribute', 'my_contributions') }}"><span class="ico">🏠</span>Home</a>
+      <a href="{{ url_for('opportunities') }}" class="{{ 'active' if 'opportunit' in ep or ep.startswith('market') }}"><span class="ico">💼</span>Jobs</a>
+      <a href="{{ url_for('wall') }}" class="{{ 'active' if ep in ('wall', 'admin_wall', 'edit_wall_post', 'confirm_wall_delete', 'edit_comment') }}"><span class="ico">💬</span>Wall</a>
       <a href="{{ url_for('directory') }}" class="{{ 'active' if ep in ('directory', 'member_detail') }}"><span class="ico">👥</span>People</a>
       <a href="{{ url_for('events') }}" class="{{ 'active' if ep in ('events', 'announcements', 'minutes', 'new_minutes') }}"><span class="ico">📅</span>Events</a>
       <a href="{{ url_for('profile') }}" class="{{ 'active' if ep in ('profile', 'edit_profile') }}"><span class="ico">🙂</span>Me</a>

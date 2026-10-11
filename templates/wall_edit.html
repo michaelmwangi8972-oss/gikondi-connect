@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit post | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Edit your post</h1>
+  <p class="about">It still disappears 24 hours after you first posted it.</p>
+  {% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="body">Your message</label>
+    <textarea id="body" name="body" maxlength="500">{{ body }}</textarea>
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('wall') }}">Cancel</a>
+</div>
+{% endblock %}

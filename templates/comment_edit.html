@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit comment | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Edit your comment</h1>
+  {% if error %}<div class="error-box"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="body">Your comment</label>
+    <input id="body" name="body" maxlength="300" value="{{ body }}" autocomplete="off">
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('wall') }}">Cancel</a>
+</div>
+{% endblock %}

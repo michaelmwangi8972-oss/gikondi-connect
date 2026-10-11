@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}{{ l.title }} | Gikondi Connect{% endblock %}
+{% block content %}
+{% if l.status == 'sold' %}<div class="error-box"><p><b>SOLD.</b> This is no longer available.</p></div>{% endif %}
+{% if l.status == 'inactive' %}<div class="warn-box">This listing is switched off by its owner and is not available right now.</div>{% endif %}
+{% if l.status == 'hidden' %}<div class="error-box"><p>This listing is hidden because members reported it. It is waiting for an admin to review it.</p></div>{% endif %}
+
+<div class="profile-head">
+  <h1>{{ icons[l.kind] }} {{ l.title }}</h1>
+  <p class="about"><span class="tag">{{ l.category }}</span> · {{ kinds[l.kind] }}</p>
+</div>
+
+{% for image in images %}
+  <img class="poster" src="{{ url_for('uploaded_image', filename=image.filename) }}" alt="Photo of {{ l.title }}">
+{% endfor %}
+
+<div class="detail"><small>💰 Price</small><p><b>{% if l.price %}{{ l.price|ksh }}{% else %}Price on request{% endif %}</b>{% if l.price_note %} · {{ l.price_note }}{% endif %}</p></div>
+<div class="detail"><small>📍 Where</small><p>{{ l.location }}</p></div>
+<div class="detail"><small>📝 Details</small><p class="body-text">{{ l.description }}</p></div>
+<div class="detail"><small>🙋 Seller</small>
+  <div class="post-head">
+    {{ avatar(seller.name, seller.id) }}
+    <div class="grow"><p class="who"><a href="{{ url_for('member_detail', member_id=seller.id) }}">{{ seller.name }}</a></p><p class="meta">Listed {{ l.created_at|eat }}</p></div>
+  </div>
+</div>
+
+<div class="warn-box">⚠️ Never pay before you have seen the item or the work. Meet in a public place. Report anything that looks like a scam.</div>
+
+{% if l.status == 'active' and not owner %}
+  <a class="btn" href="tel:{{ seller.phone }}">📞 Call {{ seller.name.split(' ')[0] }}</a>
+  <a class="btn secondary" target="_blank" rel="noopener noreferrer"
+     href="https://wa.me/{{ seller.phone|intl }}?text={{ ('Hi, I saw your listing ' ~ l.title ~ ' on Gikondi Connect. Is it still available?')|urlencode }}">💬 WhatsApp the seller</a>
+{% endif %}
+
+{% if owner %}
+  <h2>Manage your listing</h2>
+  <div class="actions">
+    {% if l.status in ('active', 'sold', 'inactive') %}<a class="mini" href="{{ url_for('market_edit', listing_id=l.id) }}">Edit</a>{% endif %}
+    {% for action, label in (('sold', 'Mark as sold'), ('inactive', 'Deactivate'), ('active', 'Make active')) %}
+      {% if l.status in ('active', 'sold', 'inactive') and l.status != action %}
+        <form class="inline" method="post" action="{{ url_for('market_status', listing_id=l.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="{{ action }}">
+          <button class="mini" type="submit">{{ label }}</button>
+        </form>
+      {% endif %}
+    {% endfor %}
+    <a class="mini danger" href="{{ url_for('market_confirm_delete', listing_id=l.id) }}">Delete</a>
+  </div>
+{% endif %}
+
+{% if not owner and l.status == 'active' %}
+  {% if reported %}
+    <p class="note">You have reported this listing. Thank you.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('market_report', listing_id=l.id) }}" class="form-page">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="reason">Something wrong with this listing? <span class="hint">(optional reason)</span></label>
+      <input id="reason" name="reason" maxlength="200" placeholder="For example: looks like a scam">
+      <div class="actions" style="margin-top:10px"><button class="mini danger" type="submit">Report this listing</button></div>
+    </form>
+  {% endif %}
+{% endif %}
+
+{% if admin and not owner %}
+  <form method="post" action="{{ url_for('market_remove', listing_id=l.id) }}" class="form-page">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="actions" style="margin-top:14px"><button class="mini danger" type="submit">🛡️ Remove this listing (admin)</button></div>
+  </form>
+{% endif %}
+<a class="btn secondary" href="{{ url_for('market') }}">Back to the marketplace</a>
+{% endblock %}
