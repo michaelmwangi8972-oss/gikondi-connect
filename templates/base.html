@@ -21,8 +21,8 @@
   <main class="landing">
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">🌙</button>
     {% if g.member %}
-      {% set unread = unread_count() %}
-      <a class="bell" href="{{ url_for('notifications') }}" aria-label="Notifications">🔔{% if unread %}<span class="dot">{{ unread if unread < 10 else '9+' }}</span>{% endif %}</a>
+      {% set bell_count = unread_count() %}
+      <a class="bell" href="{{ url_for('notifications') }}" aria-label="Notifications">🔔{% if bell_count %}<span class="dot">{{ bell_count if bell_count < 10 else '9+' }}</span>{% endif %}</a>
     {% endif %}
     {% block main %}
       {% block hero %}{% endblock %}
