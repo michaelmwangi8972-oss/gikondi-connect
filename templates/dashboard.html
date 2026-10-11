@@ -9,11 +9,14 @@
 </div>
 {% endblock %}
 {% block content %}
+{% set icons = {'product': '📦', 'service': '🛠️'} %}
 <div class="tiles">
   <a class="tile t-jobs" href="{{ url_for('opportunities') }}"><span class="ico">💼</span><b>Opportunities</b><small>Jobs, scholarships &amp; more</small></a>
   <a class="tile t-people" href="{{ url_for('directory') }}"><span class="ico">👥</span><b>Members</b><small>Find people like you</small></a>
   <a class="tile t-events" href="{{ url_for('events') }}"><span class="ico">📅</span><b>Events</b><small>What's coming up</small></a>
   <a class="tile t-me" href="{{ url_for('profile') }}"><span class="ico">🙂</span><b>My profile</b><small>{{ member.completeness }}% complete</small></a>
+  <a class="tile" style="background: linear-gradient(135deg, #d97706, #f59e0b);" href="{{ url_for('market') }}"><span class="ico">🛍️</span><b>Marketplace</b><small>Buy, sell &amp; offer services</small></a>
+  <a class="tile" style="background: linear-gradient(135deg, #0f766e, #14b8a6);" href="{{ url_for('finance') }}"><span class="ico">💚</span><b>Contributions</b><small>Community campaigns</small></a>
 </div>
 
 <a class="btn secondary" href="{{ url_for('calls_home') }}">📞 Group call and chat</a>
@@ -21,7 +24,7 @@
 <div class="stat-grid three">
   <div class="stat"><span class="ico">🌱</span><b>{{ stats.members }}</b><span>Members</span></div>
   <div class="stat"><span class="ico">🎓</span><b>{{ stats.students }}</b><span>Students</span></div>
-  <div class="stat"><span class="ico">🧑💼</span><b>{{ stats.professionals }}</b><span>Professionals</span></div>
+  <div class="stat"><span class="ico">🧑‍💼</span><b>{{ stats.professionals }}</b><span>Professionals</span></div>
 </div>
 
 <div class="row-card">
@@ -44,6 +47,30 @@
     <p class="meta">No opportunities yet. Be the first to share one.</p>
   {% endfor %}
   <div class="actions"><a class="mini" href="{{ url_for('opportunities') }}">See all</a></div>
+</div>
+
+<div class="row-card">
+  <p class="who">🛍️ Latest in the marketplace</p>
+  {% for l in latest_listings(3) %}
+    <p class="meta"><a href="{{ url_for('market_view', listing_id=l.id) }}"><b>{{ icons[l.kind] }} {{ l.title }}</b></a><br>{% if l.price %}{{ l.price|ksh }}{% else %}Price on request{% endif %} · {{ l.location }}</p>
+  {% else %}
+    <p class="meta">Nothing listed yet. Be the first to sell or offer something.</p>
+  {% endfor %}
+  <div class="actions">
+    <a class="mini" href="{{ url_for('market') }}">See all</a>
+    <a class="mini" href="{{ url_for('market_new') }}">➕ Sell something</a>
+  </div>
+</div>
+
+<div class="row-card">
+  <p class="who">💚 Contributions</p>
+  {% for c in open_campaigns(3) %}
+    <p class="meta"><a href="{{ url_for('campaign', campaign_id=c.id) }}"><b>{{ c.title }}</b></a>{% if c.deadline %}<br>Open until {{ c.deadline.strftime('%d %b %Y') }}{% endif %}</p>
+  {% else %}
+    <p class="meta">No campaigns are open right now.</p>
+  {% endfor %}
+  <p class="note">🔒 No amounts are shown here. Open a campaign to see how it is going.</p>
+  <div class="actions"><a class="mini" href="{{ url_for('finance') }}">See contributions</a></div>
 </div>
 
 <div class="row-card">
