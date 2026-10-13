@@ -5,26 +5,39 @@
 <p class="about">Gikondi Connect is a private community platform run by volunteers for people from Gikondi. This is what it does with your information.</p>
 
 <div class="detail"><small>What we keep</small>
-  <p>When you sign in with Google we receive your name and email address. We never see your Google password, and Gikondi Connect has no passwords of its own. When you join you also give your phone number, county, whether you are a student or a working professional, and what you do. Skills, career interests, a short bio, opportunity posts and images are optional and only kept if you add them.</p>
+  <p>When you sign in with Google we receive your name and email address. We never see your Google password, and Gikondi Connect has no passwords of its own. When you join you also give your phone number, county, whether you are a student or a working professional, and what you do. These are only kept if you add them: skills, career interests, a bio, a profile photo, and anything you post, such as wall posts and comments, opportunities, marketplace listings and their photos.</p>
 </div>
 <div class="detail"><small>Who can see it</small>
-  <p>Only signed-in members can see the directory. Members can see your name, county, what you do, your skills and interests, and your phone number. Your email address is visible only to admins.</p>
+  <p>Only signed-in members can see the directory. Members can see your name, photo, county, what you do, your skills and interests, and your phone number. Your email address is visible only to admins.</p>
 </div>
-<div class="detail"><small>Cookies</small>
-  <p>We use one cookie to keep you signed in for up to 30 days after your last visit. We do not use advertising or tracking cookies.</p>
+<div class="detail"><small>Contributions</small>
+  <p>If you contribute to a campaign, we keep the amount, date, M-Pesa confirmation code and your name. Only you, the Treasurer and the Super Admin can see these details. Other members see a campaign's totals and the names of confirmed contributors, unless you chose to stay anonymous. These records are kept so the community's accounts stay accurate.</p>
 </div>
-<div class="detail"><small>Visitor counts</small>
-  <p>Admins see simple daily counts of visits and sign-ins. These counts do not identify anyone.</p>
+<div class="detail"><small>Calls</small>
+  <p>Group calls run through a call service (LiveKit). Gikondi Connect does not record calls. We keep simple records of calls, such as who started one and who joined.</p>
 </div>
-<div class="detail"><small>Keeping your information safe</small>
-  <p>Pages are served over HTTPS and admin tools are restricted to admins. Please do not share the join code outside the community, and never use members' phone numbers for spam or to ask for money.</p>
+<div class="detail"><small>Notifications</small>
+  <p>If you turn on phone notifications, your phone's browser gives us a private address for sending alerts to that phone. You can turn it off any time from the bell page. Alerts about matching posts compare the words in your "what I do", skills and interests with new posts, and you can switch them off.</p>
+</div>
+<div class="detail"><small>How long we keep things</small>
+  <p>Wall posts and their comments disappear after 24 hours and are deleted from our records within about a week. Notifications are deleted after 30 days. Deleted accounts are held for 30 days in case of a mistake, then erased permanently.</p>
+</div>
+<div class="detail"><small>Services we rely on</small>
+  <p>Google for sign-in, LiveKit for calls, your browser maker's push service for notifications, and our hosting provider, PythonAnywhere. They handle information only to provide those services.</p>
+</div>
+<div class="detail"><small>Cookies and visitor counts</small>
+  <p>We use one cookie to keep you signed in for up to 30 days after your last visit. We do not use advertising or tracking cookies. Admins see simple daily counts of visits and sign-ins that do not identify anyone.</p>
+</div>
+<div class="detail"><small>Keeping things safe</small>
+  <p>Pages are served over HTTPS and admin and finance tools are limited to the people who need them. Please never share the join code outside the community, and never use members' phone numbers for spam or to ask for money.</p>
 </div>
 <div class="detail"><small>Deleting your information</small>
-  <p>Ask any admin to delete your account. Deleted accounts are held for 30 days in case of a mistake, then erased permanently. You can delete your own opportunity posts at any time, and admins can remove any that remain.</p>
+  <p>Ask any admin to delete your account. You can delete your own posts, comments, listings and photos at any time. Contribution records may be kept so the community's accounts stay accurate.</p>
 </div>
 <div class="detail"><small>Questions</small>
   <p>Ask an admin in the community WhatsApp group.</p>
 </div>
 
+<a class="btn secondary" href="{{ url_for('rules') }}">Rules and help</a>
 <a class="btn secondary" href="{{ url_for('home') }}">Back</a>
 {% endblock %}

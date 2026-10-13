@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Rules and help | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>📜 Rules and help</h1>
+<p class="about">Gikondi Connect is run by volunteers for the Gikondi community. Please read this before you join in.</p>
+
+<h2>Community rules</h2>
+<div class="detail"><small>1. Be respectful</small><p>No insults, harassment, hate or threats. Disagree politely.</p></div>
+<div class="detail"><small>2. Be honest</small><p>Only post things that are true. Describe items, services and opportunities as they really are.</p></div>
+<div class="detail"><small>3. Never ask people for money to apply</small><p>An opportunity that asks applicants to pay is removed. Do not use the wall to ask people for money either.</p></div>
+<div class="detail"><small>4. Keep phone numbers inside the community</small><p>Members' numbers are for genuine contact only. No spam, no unwanted selling, and no sharing them outside the community.</p></div>
+<div class="detail"><small>5. Contributions only through the app</small><p>Give only to campaigns listed under Contributions. Nobody from Gikondi Connect will ever ask for your M-Pesa PIN or your password.</p></div>
+<div class="detail"><small>6. Buy and sell safely</small><p>Never pay before you have seen the item or the work, and meet in a public place. Do not list anything illegal.</p></div>
+<div class="detail"><small>7. Protect the join code</small><p>Share it only inside the community WhatsApp group.</p></div>
+<div class="detail"><small>8. Use Report</small><p>If something looks wrong, tap Report and let the admins handle it.</p></div>
+<div class="detail"><small>9. Admins can act</small><p>Admins may remove content and suspend members who break these rules. If you think a mistake was made, speak to an admin.</p></div>
+
+<h2>Help</h2>
+<div class="detail"><small>📲 Install the app</small><p>On Android, tap Install when the pop-up appears, or open your browser menu and choose Install app. On iPhone, tap the Share button and choose Add to Home Screen.</p></div>
+<div class="detail"><small>🔔 Turn on notifications</small><p>Open the bell and tap Turn on for this phone. On iPhone this only works from the installed app.</p></div>
+<div class="detail"><small>🔑 Signing in</small><p>Tap Sign in with Google. There is no password to remember. Use the same Google account every time.</p></div>
+<div class="detail"><small>🆘 Need help, or want to report a problem?</small><p>Ask an admin in the community WhatsApp group.</p></div>
+
+<a class="btn secondary" href="{{ url_for('privacy') }}">Privacy notes</a>
+<a class="btn secondary" href="{{ url_for('home') }}">Back</a>
+{% endblock %}
