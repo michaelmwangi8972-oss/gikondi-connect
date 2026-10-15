@@ -14,6 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Gikondi">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=asset_version) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/extra.css', v=asset_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css', v=asset_version) }}">
   <script src="{{ url_for('static', filename='js/theme.js', v=asset_version) }}"></script>
   <script src="{{ url_for('static', filename='js/app.js', v=asset_version) }}" defer></script>
 </head>
@@ -36,7 +37,7 @@
   {% if g.member %}
     {% set ep = request.endpoint or '' %}
     <nav class="tabbar" aria-label="Main menu">
-      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' or ep.startswith('admin') or ep.startswith('calls') or ep == 'notifications' or ep.startswith('finance') or ep in ('campaign', 'contribute', 'my_contributions') }}"><span class="ico">🏠</span>Home</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' or ep.startswith('admin') or ep == 'notifications' or ep.startswith('finance') or ep in ('campaign', 'contribute', 'my_contributions') }}"><span class="ico">🏠</span>Home</a>
       <a href="{{ url_for('opportunities') }}" class="{{ 'active' if 'opportunit' in ep or ep.startswith('market') }}"><span class="ico">💼</span>Jobs</a>
       <a href="{{ url_for('wall') }}" class="{{ 'active' if ep in ('wall', 'admin_wall', 'edit_wall_post', 'confirm_wall_delete', 'edit_comment') }}"><span class="ico">💬</span>Wall</a>
       <a href="{{ url_for('directory') }}" class="{{ 'active' if ep in ('directory', 'member_detail') }}"><span class="ico">👥</span>People</a>

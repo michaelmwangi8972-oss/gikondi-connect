@@ -38,9 +38,6 @@ EXPECTED = {
     "wall", "wall_post", "wall_report", "wall_delete", "admin_wall",
     "wall_keep", "notifications", "notification_settings",
     "push_public_key", "push_subscribe", "push_unsubscribe", "push_test",
-    "calls_home", "calls_status", "calls_start", "calls_end", "calls_token",
-    "calls_heartbeat", "calls_dismiss", "calls_moderation_info",
-    "calls_moderate",
     "edit_wall_post", "confirm_wall_delete", "add_comment", "edit_comment",
     "delete_comment",
     "finance", "campaign", "contribute", "my_contributions",
@@ -59,7 +56,7 @@ PAGES = [
     "/members", "/opportunities", "/opportunities/new", "/wall",
     "/notifications", "/market", "/market/new", "/market/mine", "/minutes",
     "/minutes/new", "/finance", "/finance/mine", "/finance/desk",
-    "/finance/audit", "/finance/campaign/new", "/calls", "/admin",
+    "/finance/audit", "/finance/campaign/new", "/admin",
     "/admin/members", "/admin/announcements", "/admin/events",
     "/admin/reports", "/admin/wall", "/admin/market", "/admin/settings",
     "/admin/log", "/admin/finance-roles", "/privacy", "/rules", "/offline",
@@ -106,9 +103,9 @@ with app.test_request_context("/"):
             problems.append(f"The page helper {helper} is not loaded")
 
 for needed in (
-    "static/css/style.css", "static/css/extra.css",
+    "static/css/style.css", "static/css/extra.css", "static/css/responsive.css",
     "static/images/hometown.jpg", "requirements.txt", "static/sw.js",
-    "static/js/app.js", "static/js/theme.js", "static/js/calls.js",
+    "static/js/app.js", "static/js/theme.js",
     "static/icons/icon-192.png", "static/icons/icon-512.png",
     "static/icons/icon-maskable-512.png", "static/icons/apple-touch-icon.png",
 ):

@@ -193,7 +193,7 @@
     if (Notification.permission !== "default" || isSnoozed("gc-push-snooze")) return;
     if (isIOS && !isInstalled()) return;          // iPhone only allows it for the installed app
     if (!isInstalled() && deferredPrompt) return; // install comes first
-    showBottom("🔔 Turn on notifications", "Get a buzz for announcements, events, calls and posts that match what you do.", [
+    showBottom("🔔 Turn on notifications", "Get a buzz for announcements, events and posts that match what you do.", [
       { label: "Turn on", className: "mini", action: function () {
         removeBottom();
         enablePush().catch(function (error) { window.alert(error.message); });
@@ -267,55 +267,6 @@
     paint();
   }
 
-  // ---------- Live call banner (repeats every 20 seconds until you join) ----------
-  var callBanner = null;
-  var lastCallId = null;
-  var callAlerts = 0;
-
-  function removeCallBanner() {
-    if (callBanner && callBanner.parentNode) callBanner.parentNode.removeChild(callBanner);
-    callBanner = null;
-  }
-  function showCallBanner(call) {
-    removeCallBanner();
-    callBanner = make("div", "call-banner");
-    callBanner.setAttribute("role", "alert");
-    var message = make("div", "ib-text");
-    message.appendChild(make("b", "", "📞 Community call is live"));
-    message.appendChild(make("span", "", call.starter + " started a call · " + call.count + " in it now"));
-    var actions = make("div", "ib-actions");
-    var join = make("button", "mini", "Join");
-    join.type = "button";
-    join.addEventListener("click", function () { window.location.assign("/calls"); });
-    var later = make("button", "mini ghost", "Not now");
-    later.type = "button";
-    later.addEventListener("click", function () {
-      postJSON("/calls/dismiss", {});
-      callAlerts = 99;
-      removeCallBanner();
-    });
-    actions.appendChild(join);
-    actions.appendChild(later);
-    callBanner.appendChild(message);
-    callBanner.appendChild(actions);
-    document.body.appendChild(callBanner);
-    if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
-  }
-  async function pollCall() {
-    if (!signedIn || document.hidden || document.getElementById("call-page")) return;
-    var call;
-    try {
-      var response = await fetch("/calls/status", { cache: "no-store", credentials: "same-origin" });
-      if (!response.ok) return;
-      call = await response.json();
-    } catch (e) { return; }
-    if (!call.active || call.joined || call.dismissed) { removeCallBanner(); return; }
-    if (call.id !== lastCallId) { lastCallId = call.id; callAlerts = 0; }
-    if (callAlerts >= 6) { removeCallBanner(); return; }
-    callAlerts += 1;
-    showCallBanner(call);
-  }
-
   function start() {
     showInstallBanner();
     window.setTimeout(function () {
@@ -324,10 +275,6 @@
       ensurePush();
     }, 1800);
     setupPushControls();
-    if (signedIn) {
-      window.setTimeout(pollCall, 3000);
-      window.setInterval(pollCall, 20000);
-    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
