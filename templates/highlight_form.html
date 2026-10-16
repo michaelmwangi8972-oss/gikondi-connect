@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block head %}
+  <script src="{{ url_for('static', filename='js/photos.js', v=asset_version) }}" defer></script>
+{% endblock %}
+{% block title %}{{ heading }} | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>{{ heading }}</h1>
+  <p class="about">A permanent record of what the community achieved.</p>
+  {% if errors %}
+    <div class="error-box">
+      {% for e in errors %}<p>{{ e }}</p>{% endfor %}
+      <p>If you chose photos, please choose them again.</p>
+    </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" data-shrink-photos novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="event_id" value="{{ event_id }}">
+
+    <label for="title">Event title</label>
+    <input id="title" name="title" maxlength="120" placeholder="Community clean-up day" value="{{ form.get('title', '') }}">
+
+    <label for="happened_on">Date it took place</label>
+    <input id="happened_on" name="happened_on" type="date" value="{{ form.get('happened_on', '') }}">
+
+    <label for="location">Where</label>
+    <input id="location" name="location" maxlength="150" value="{{ form.get('location', '') }}">
+
+    <label for="participants">How many people took part <span class="hint">(optional)</span></label>
+    <input id="participants" name="participants" inputmode="numeric" placeholder="45" value="{{ form.get('participants', '') }}">
+
+    <label for="achievements">What we achieved</label>
+    <textarea id="achievements" name="achievements" class="tall" maxlength="3000" placeholder="What happened, what was accomplished, who helped, and what it meant for the community.">{{ form.get('achievements', '') }}</textarea>
+
+    {% if photos %}
+      <label>Current photos <span class="hint">(tick to remove)</span></label>
+      <div class="choices">
+        {% for p in photos %}
+          <label class="choice">
+            <input type="checkbox" name="remove_photo" value="{{ p.id }}">
+            <img class="avatar" src="{{ url_for('uploaded_image', filename=p.filename|thumb) }}" alt="">
+            Remove
+          </label>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <label for="photos">Add photos <span class="hint">(up to {{ slots }} at a time, 40 in total)</span></label>
+    <input id="photos" name="photos" type="file" multiple accept="image/png,image/jpeg,image/webp">
+
+    <button class="btn" type="submit">{{ button }}</button>
+  </form>
+  <a class="btn secondary" href="{{ back }}">Cancel</a>
+</div>
+{% endblock %}

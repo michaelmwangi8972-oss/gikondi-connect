@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/highlights.css', v=asset_version) }}">
+{% endblock %}
+{% block title %}Completed events | Gikondi Connect{% endblock %}
+{% block content %}
+<h1>🏆 Completed events</h1>
+<p class="about">What our community has achieved together. This record stays here for good.</p>
+<div class="actions" style="justify-content:center">
+  <a class="mini" href="{{ url_for('events') }}">📅 Upcoming</a>
+  <a class="mini" href="{{ url_for('highlights') }}">🏆 Completed</a>
+</div>
+{% if writer %}<a class="btn" href="{{ url_for('highlight_new') }}" style="margin-top:14px">➕ Add a completed event</a>{% endif %}
+
+<p class="note">{{ results.total }} completed event{{ '' if results.total == 1 else 's' }}</p>
+
+{% set ns = namespace(year=None) %}
+{% for h in results.items %}
+  {% if ns.year != h.happened_on.year %}
+    {% set ns.year = h.happened_on.year %}
+    <h2 class="year-tag">{{ ns.year }}</h2>
+  {% endif %}
+  <a class="row-card person" href="{{ url_for('highlight_view', highlight_id=h.id) }}">
+    <p class="who">🏆 {{ h.title }}</p>
+    <p class="meta">📅 {{ h.happened_on.strftime('%d %B %Y') }} · 📍 {{ h.location }}{% if h.participants %} · 🙌 {{ h.participants }}{% endif %}</p>
+    <p class="meta">{{ h.achievements|truncate(120) }}</p>
+    {% if thumbs.get(h.id) %}
+      <img class="thumb" src="{{ url_for('uploaded_image', filename=thumbs[h.id]|thumb) }}" alt="Photo from {{ h.title }}" loading="lazy">
+      <p class="meta">📸 {{ counts.get(h.id, 0) }} photo{{ '' if counts.get(h.id, 0) == 1 else 's' }}</p>
+    {% endif %}
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">🏆</div><p>No completed events have been added yet.</p></div>
+{% endfor %}
+
+{% if results.pages > 1 %}
+  <div class="pager">
+    {% if results.has_prev %}<a class="mini" href="{{ url_for('highlights', page=results.prev_num) }}">Newer</a>{% else %}<span></span>{% endif %}
+    <span class="meta">Page {{ results.page }} of {{ results.pages }}</span>
+    {% if results.has_next %}<a class="mini" href="{{ url_for('highlights', page=results.next_num) }}">Older</a>{% else %}<span></span>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

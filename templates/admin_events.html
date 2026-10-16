@@ -17,12 +17,22 @@
   <button class="btn" type="submit">Post event</button>
 </form>
 
+<a class="btn secondary" href="{{ url_for('highlight_new') }}">🏆 Add a completed event</a>
+
 <h2>All events</h2>
 {% for e in items %}
   <div class="row-card">
     <p class="who">{{ e.title }}{% if e.starts_at < now %} <span class="badge warn">Past</span>{% endif %}</p>
     <p class="meta">{{ e.starts_at|eatlong }} · {{ e.location }}</p>
     <div class="actions">
+      {% if e.starts_at < now %}
+        {% set done = highlight_for_event(e.id) %}
+        {% if done %}
+          <a class="mini" href="{{ url_for('highlight_view', highlight_id=done) }}">🏆 View highlights</a>
+        {% else %}
+          <a class="mini" href="{{ url_for('highlight_new', event=e.id) }}">🏆 Write the highlights</a>
+        {% endif %}
+      {% endif %}
       <form class="inline" method="post" action="{{ url_for('delete_event', item_id=e.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="mini danger" type="submit">Delete</button>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete completed event | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h1>Delete this completed event?</h1>
+  <div class="row-card"><p class="who">🏆 {{ h.title }}</p><p class="meta">{{ h.happened_on.strftime('%d %B %Y') }}</p></div>
+  <p class="about">This is a permanent record of what the community achieved. Deleting it also deletes its {{ count }} photo{{ '' if count == 1 else 's' }}, and it cannot be undone.</p>
+  <form method="post" action="{{ url_for('highlight_delete', highlight_id=h.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger-btn" type="submit">Yes, delete it</button>
+  </form>
+  <a class="btn secondary" href="{{ url_for('highlight_view', highlight_id=h.id) }}">Keep it</a>
+</div>
+{% endblock %}

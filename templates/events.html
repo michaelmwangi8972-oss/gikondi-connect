@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Events | Gikondi Connect{% endblock %}
 {% block content %}
-<h1>🎉 Upcoming events</h1>
+<h1>🎉 Events</h1>
 <p class="about">Come, meet and grow together.</p>
+<div class="actions" style="justify-content:center">
+  <a class="mini" href="{{ url_for('events') }}">📅 Upcoming</a>
+  <a class="mini" href="{{ url_for('highlights') }}">🏆 Completed</a>
+</div>
+
+<h2>📅 Upcoming events</h2>
 {% for e in items %}
   <div class="row-card">
     <p class="who">{{ e.title }}</p>
@@ -17,7 +23,27 @@
 {% else %}
   <div class="empty-state"><div class="big">🗓️</div><p>No events scheduled yet.</p></div>
 {% endfor %}
-<a class="btn" href="{{ url_for('finance') }}">💚 Contributions</a>
+
+<h2>🏆 Completed events</h2>
+<p class="note">What the group has achieved. These stay here for good.</p>
+{% for item in latest_highlights(3) %}
+  <a class="row-card person" href="{{ url_for('highlight_view', highlight_id=item.h.id) }}">
+    <p class="who">🏆 {{ item.h.title }}</p>
+    <p class="meta">📅 {{ item.h.happened_on.strftime('%d %B %Y') }} · 📍 {{ item.h.location }}</p>
+    <p class="meta">{{ item.h.achievements|truncate(110) }}</p>
+    {% if item.thumb %}
+      <img class="thumb" src="{{ url_for('uploaded_image', filename=item.thumb|thumb) }}" alt="Photo from {{ item.h.title }}" loading="lazy">
+    {% endif %}
+  </a>
+{% else %}
+  <div class="empty-state"><div class="big">🏆</div><p>Our completed events will appear here.</p></div>
+{% endfor %}
+<a class="btn" href="{{ url_for('highlights') }}">See all completed events</a>
+{% if can_write_highlights(g.member) %}
+  <a class="btn secondary" href="{{ url_for('highlight_new') }}">➕ Add a completed event</a>
+{% endif %}
+
+<a class="btn secondary" href="{{ url_for('finance') }}">💚 Contributions</a>
 <a class="btn secondary" href="{{ url_for('minutes') }}">📝 Meeting minutes</a>
 <a class="btn secondary" href="{{ url_for('announcements') }}">📢 Announcements</a>
 {% endblock %}

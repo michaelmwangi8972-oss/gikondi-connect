@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/highlights.css', v=asset_version) }}">
+{% endblock %}
+{% block title %}{{ h.title }} | Gikondi Connect{% endblock %}
+{% block content %}
+<div class="profile-head">
+  <h1>🏆 {{ h.title }}</h1>
+  <p class="about">📅 {{ h.happened_on.strftime('%d %B %Y') }} · 📍 {{ h.location }}{% if h.participants %} · 🙌 {{ h.participants }} took part{% endif %}</p>
+</div>
+
+<div class="detail"><small>✅ What we achieved</small><p class="body-text">{{ h.achievements }}</p></div>
+
+{% if photos %}
+  <h2>📸 Photos</h2>
+  <div class="gallery">
+    {% for p in photos %}
+      <a href="{{ url_for('uploaded_image', filename=p.filename) }}" target="_blank" rel="noopener">
+        <img src="{{ url_for('uploaded_image', filename=p.filename|thumb) }}" alt="Photo from {{ h.title }}" loading="lazy">
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<p class="note">Posted by {{ h.author_name }}.</p>
+<p class="note">Not comfortable appearing in a photo? Tell an admin in the community WhatsApp group and it will be removed.</p>
+
+<a class="btn" target="_blank" rel="noopener noreferrer"
+   href="https://wa.me/?text={{ (h.title ~ ' - what we achieved together. Gikondi Connect ' ~ url_for('highlight_view', highlight_id=h.id, _external=True))|urlencode }}">💬 Share on WhatsApp</a>
+
+{% if writer %}
+  <h2>Manage</h2>
+  <div class="actions">
+    <a class="mini" href="{{ url_for('highlight_edit', highlight_id=h.id) }}">Edit or add photos</a>
+    {% if admin %}<a class="mini danger" href="{{ url_for('highlight_confirm_delete', highlight_id=h.id) }}">Delete</a>{% endif %}
+  </div>
+{% endif %}
+<a class="btn secondary" href="{{ url_for('highlights') }}">All completed events</a>
+{% endblock %}
